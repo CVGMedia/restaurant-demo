@@ -75,12 +75,37 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(c["status"], "handoff")
         self.assertIsNone(c["next_action_at"])
 
-    def test_unsubscribe_stops_everything_and_sends_nothing(self):
+    def test_unsubscribe_stops_everything_and_tells_only_the_owner(self):
         qid = self._quote()
         before = len(self.sender.sent)
         engine.handle_inbound(self.conn, self.brain, self.sender, qid, "stop alstublieft")
         self.assertEqual(db.get_contact(self.conn, qid)["status"], "stopped")
-        self.assertEqual(len(self.sender.sent), before)
+        new = self.sender.sent[before:]
+        self.assertEqual([to for to, _ in new], [PROFILE.owner_email])          # customer gets nothing
+        self.assertIn("wil geen berichten meer", new[0][1])
+
+    def test_disqualified_lead_is_not_a_lost_sale(self):
+        class Unfit(FakeBrain):
+            def lead_reply(self, client, lead, history):
+                r = super().lead_reply(client, lead, history)
+                r.next_action = "disqualify"
+                return r
+        cid = engine.handle_new_lead(self.conn, Unfit(), self.sender, PROFILE.id, {"name": "G", "email": "g@x.be"})
+        self.assertEqual(db.get_contact(self.conn, cid)["status"], "unfit")
+
+    def test_quote_note_uses_euro_notation(self):
+        qid = self._quote()
+        self.assertIn("€ 12.000", db.history(self.conn, qid)[0]["body"])
+
+    def test_actual_send_time_respects_sending_hours(self):
+        from zoneinfo import ZoneInfo
+        bxl = ZoneInfo("Europe/Brussels")
+        night = datetime(2027, 1, 12, 23, 30, tzinfo=bxl)              # Tuesday 23:30
+        self.assertEqual(engine.actual_send_time(night).astimezone(bxl), datetime(2027, 1, 13, 8, 0, tzinfo=bxl))
+        sat_eve = datetime(2027, 1, 16, 21, 0, tzinfo=bxl)            # Saturday 21:00 -> Monday 08:00
+        self.assertEqual(engine.actual_send_time(sat_eve).astimezone(bxl), datetime(2027, 1, 18, 8, 0, tzinfo=bxl))
+        day = datetime(2027, 1, 12, 10, 15, tzinfo=bxl)
+        self.assertEqual(engine.actual_send_time(day), day)
 
     def test_refusal_hands_off_to_owner(self):
         class Refusing(FakeBrain):

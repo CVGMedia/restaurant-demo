@@ -62,11 +62,38 @@ def _cadence(profile: ClientProfile, kind: str) -> list[int]:
     return LEAD_FOLLOWUP_DAYS if kind == "lead" else profile.followup_days
 
 
-def alert(conn, sender, profile: ClientProfile, subject: str, body: str, contact_id: int | None = None) -> None:
-    """Notify the contractor AND keep a copy, so the dashboard shows every alert."""
+def alert(conn, sender, profile: ClientProfile, subject: str, body: str, contact_id: int | None = None,
+          attachments: list[tuple[str, str, bytes]] | None = None) -> None:
+    """Notify the contractor AND keep a copy, so the dashboard shows every alert.
+
+    attachments: (filename, content_type, data) tuples, forwarded to the owner by email.
+    """
+    stored = body + ("\n\nBijlagen: " + ", ".join(a[0] for a in attachments) if attachments else "")
     conn.execute("INSERT INTO alerts (client_id, contact_id, subject, body, created_at) VALUES (?,?,?,?,?)",
-                 (profile.id, contact_id, subject, body, db.now_iso()))
-    sender.notify_owner(profile, subject, body)
+                 (profile.id, contact_id, subject, stored, db.now_iso()))
+    if attachments:
+        sender.notify_owner(profile, subject, body, attachments=attachments)
+    else:
+        sender.notify_owner(profile, subject, body)
+
+
+def eur(value) -> str:
+    """14800 -> '€ 14.800' (Belgian/Dutch notation)."""
+    try:
+        return "€ " + f"{float(value):,.0f}".replace(",", ".")
+    except (TypeError, ValueError):
+        return "€ ?"
+
+
+def actual_send_time(due: datetime) -> datetime:
+    """When a follow-up that is due at `due` really goes out: the first moment inside sending hours."""
+    t = due
+    for _ in range(8 * 24):            # at most a week of hours to scan
+        if within_sending_hours(t):
+            return t
+        local = t.astimezone(LOCAL_TZ)
+        t = (local.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)).astimezone(timezone.utc)
+    return due
 
 
 _CLOSING = r"(?:met\s+)?(?:vriendelijke|beste|hartelijke)\s+groet(?:en)?|groeten"
@@ -147,7 +174,8 @@ def _respond_to_lead(conn, brain, sender, profile, contact_id: int) -> None:
     if reply.next_action == "handoff_human":
         _handoff(conn, sender, profile, db.get_contact(conn, contact_id), "Aanvraag voor u", reply.reason)
     elif reply.next_action == "disqualify":
-        conn.execute("UPDATE contacts SET status='lost', next_action_at=NULL WHERE id=?", (contact_id,))
+        # Not a lost sale: this customer is outside what the contractor does. Kept apart from 'lost'.
+        conn.execute("UPDATE contacts SET status='unfit', next_action_at=NULL WHERE id=?", (contact_id,))
     else:
         if reply.lead_score >= 4:
             alert(conn, sender, profile, f"Warme lead ({reply.lead_score}/5): {contact['name']}",
@@ -171,7 +199,7 @@ def register_quote(conn, client_id: str, quote: dict) -> int:
     )
     contact_id = cur.lastrowid
     db.add_message(conn, contact_id, "note",
-                   f"Offerte {quote.get('reference', '')} verstuurd: {quote.get('description', '')} (EUR {quote.get('value', '?')})")
+                   f"Offerte {quote.get('reference', '')} verstuurd: {quote.get('description', '')} ({eur(quote.get('value'))})")
     _schedule(conn, contact_id, sent_at + timedelta(days=profile.followup_days[0]))
     conn.commit()
     return contact_id
@@ -199,6 +227,10 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
         return
     if a.intent == "unsubscribe":
         conn.execute("UPDATE contacts SET status='stopped', next_action_at=NULL WHERE id=?", (contact_id,))
+        alert(conn, sender, profile, f"{contact['name']} wil geen berichten meer",
+              "De klant vroeg om te stoppen. Er worden geen opvolgberichten meer verstuurd.\n"
+              "Wilt u de offerte nog redden? Bel de klant dan zelf.\n\n"
+              f"Laatste bericht van de klant:\n{db.history(conn, contact_id)[-1]['body']}", contact_id)
     elif a.intent == "chose_competitor" or a.intent == "not_interested":
         conn.execute("UPDATE contacts SET status='lost', next_action_at=NULL WHERE id=?", (contact_id,))
     if a.message.strip() and a.intent != "unsubscribe":

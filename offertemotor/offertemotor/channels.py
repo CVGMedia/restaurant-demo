@@ -25,9 +25,10 @@ class ConsoleSender:
         self.sent.append((to, body))
         print(f"\n--> [{contact['channel']}] to {to} ({profile.company})\n{body}\n")
 
-    def notify_owner(self, profile: ClientProfile, subject: str, body: str) -> None:
+    def notify_owner(self, profile: ClientProfile, subject: str, body: str, attachments=None) -> None:
         self.sent.append((profile.owner_email, f"{subject}\n{body}"))
-        print(f"\n!!! ALERT for {profile.owner_name} <{profile.owner_email}>: {subject}\n{body}\n")
+        files = f" [+{len(attachments)} attachment(s)]" if attachments else ""
+        print(f"\n!!! ALERT for {profile.owner_name} <{profile.owner_email}>: {subject}{files}\n{body}\n")
 
 
 class LiveSender:
@@ -50,11 +51,12 @@ class LiveSender:
                         reply_to=f"reply+{contact['id']}@{self.env['REPLY_DOMAIN']}",
                         from_name=profile.company)
 
-    def notify_owner(self, profile: ClientProfile, subject: str, body: str) -> None:
-        self._email(profile.owner_email, f"[OfferteMotor] {subject}", body, from_name="OfferteMotor")
+    def notify_owner(self, profile: ClientProfile, subject: str, body: str, attachments=None) -> None:
+        self._email(profile.owner_email, f"[OfferteMotor] {subject}", body, from_name="OfferteMotor",
+                    attachments=attachments)
 
     def _email(self, to: str, subject: str, body: str, reply_to: str | None = None,
-               from_name: str = "") -> None:
+               from_name: str = "", attachments=None) -> None:
         msg = EmailMessage()
         msg["From"] = f"{from_name} <{self.env['SMTP_FROM']}>" if from_name else self.env["SMTP_FROM"]
         msg["To"] = to
@@ -62,6 +64,10 @@ class LiveSender:
         if reply_to:
             msg["Reply-To"] = reply_to
         msg.set_content(body)
+        for filename, content_type, data in attachments or []:
+            maintype, _, subtype = content_type.partition("/")
+            msg.add_attachment(data, maintype=maintype or "application", subtype=subtype or "octet-stream",
+                               filename=filename)
         with smtplib.SMTP(self.env["SMTP_HOST"], int(self.env.get("SMTP_PORT", "587"))) as s:
             s.starttls()
             s.login(self.env["SMTP_USER"], self.env["SMTP_PASS"])

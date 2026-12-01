@@ -52,6 +52,18 @@ def _body_text(msg: EmailMessage) -> str:
     return text
 
 
+def _attachments(msg: EmailMessage, max_total: int = 15_000_000) -> list[tuple[str, str, bytes]]:
+    """All attachments (any type) up to a total size, for forwarding to the owner."""
+    out, total = [], 0
+    for part in msg.iter_attachments():
+        data = part.get_payload(decode=True) or b""
+        if total + len(data) > max_total:
+            break
+        total += len(data)
+        out.append((part.get_filename() or "bijlage", part.get_content_type(), data))
+    return out
+
+
 def _pdfs(msg: EmailMessage, max_bytes: int = 10_000_000) -> list[bytes]:
     out = []
     for part in msg.iter_attachments():
@@ -124,9 +136,19 @@ def _customer_reply(conn, brain, sender, contact_id, msg, from_addr) -> dict:
         # Different sender (forward, spoofing, colleague): let a human decide.
         profile = engine.load_client(conn, contact["client_id"])
         engine.alert(conn, sender, profile, f"Reactie van onbekend adres over {contact['name']}",
-                            f"Van: {from_addr}\n\n{body}")
+                     f"Van: {from_addr}\n\n{body}", contact_id, _attachments(msg))
+        conn.commit()
         return {"status": "forwarded_to_owner", "contact_id": contact_id}
+    files = _attachments(msg)
+    if files:
+        body += "\n\n[Bijlage(n): " + ", ".join(f[0] for f in files) + " — doorgestuurd naar de eigenaar]"
     engine.handle_inbound(conn, brain, sender, contact_id, body)
+    if files:
+        profile = engine.load_client(conn, contact["client_id"])
+        engine.alert(conn, sender, profile, f"Bijlage van {contact['name']}",
+                     f"{contact['name']} stuurde {len(files)} bijlage(n) mee in een antwoord. Zie bijlage.",
+                     contact_id, files)
+        conn.commit()
     return {"status": "reply_handled", "contact_id": contact_id}
 
 

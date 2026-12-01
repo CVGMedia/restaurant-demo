@@ -30,7 +30,7 @@ class CaptureSender:
     def send(self, contact, profile, body):
         self.customer.append(body)
 
-    def notify_owner(self, profile, subject, body):
+    def notify_owner(self, profile, subject, body, attachments=None):
         self.owner.append(f"{subject}\n{body}")
 
 

@@ -80,6 +80,24 @@ class InboundTest(unittest.TestCase):
         self.assertEqual(r["status"], "marked_won")
         self.assertEqual(db.get_contact(self.conn, qid)["status"], "won")
 
+    def test_reply_attachments_are_forwarded_to_owner(self):
+        captured = []
+
+        class Spy(ConsoleSender):
+            def notify_owner(self, profile, subject, body, attachments=None):
+                captured.append((subject, attachments))
+
+        qid = engine.register_quote(self.conn, PROFILE.id, {"name": "Tom", "email": "tom@example.com", "value": 9000})
+        raw = mail("Tom <tom@example.com>", f"reply+{qid}@in.example.com", "Re: offerte",
+                   "Hier is de andere offerte.", pdf=b"%PDF-1.4 concurrent")
+        inbound.handle_raw_email(self.conn, self.brain, Spy(), raw, f"reply+{qid}@in.example.com")
+        with_files = [(s, a) for s, a in captured if a]
+        self.assertEqual(len(with_files), 1)
+        self.assertEqual(with_files[0][1][0][0], "offerte.pdf")
+        self.assertEqual(with_files[0][1][0][2], b"%PDF-1.4 concurrent")
+        stored = self.conn.execute("SELECT body FROM alerts WHERE subject LIKE 'Bijlage%'").fetchone()[0]
+        self.assertIn("offerte.pdf", stored)
+
     def test_strip_quoted_variants(self):
         self.assertEqual(inbound.strip_quoted("Ja graag\nOn Tue, Jan 12, 2027 at 10:00 Bob wrote:\n> x"), "Ja graag")
         self.assertEqual(inbound.strip_quoted("Ok\n-----Original Message-----\nblah"), "Ok")

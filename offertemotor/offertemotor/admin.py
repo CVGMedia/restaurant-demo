@@ -38,12 +38,20 @@ def local(ts: str | None, with_date: bool = True) -> str:
     return d.strftime("%d %b %H:%M" if with_date else "%H:%M")
 
 
+def send_time(ts: str | None) -> str:
+    """The moment a scheduled follow-up will really go out (sending hours applied)."""
+    if not ts:
+        return "-"
+    return local(engine.actual_send_time(datetime.fromisoformat(ts)).isoformat())
+
+
 def euro(v) -> str:
     return f"€ {float(v or 0):,.0f}".replace(",", ".")
 
 
 STATUS = {"open": ("Running", "info"), "handoff": ("Needs owner", "warn"), "won": ("Won", "ok"),
-          "lost": ("Lost", "muted"), "stopped": ("Stopped", "muted")}
+          "lost": ("Lost", "muted"), "stopped": ("Stopped", "muted"),
+          "unfit": ("Not a fit", "muted")}
 
 
 def badge(status: str) -> str:
@@ -222,7 +230,7 @@ def page_conversations(conn, info, q) -> str:
         body += (f'<tr class="link" onclick="location=\'/admin/c/{r["id"]}\'"><td>{local(r["created_at"])}</td>'
                  f'<td><b>{e(r["name"])}</b><div class="muted small">{e(snippet)}</div></td><td>{e(r["client_id"])}</td>'
                  f'<td>{"Quote " + euro(r["quote_value"]) if r["kind"] == "quote" else "Lead"}</td><td>{badge(r["status"])}</td>'
-                 f'<td class="small">{local(r["next_action_at"]) if r["status"] == "open" else "-"}</td></tr>')
+                 f'<td class="small">{send_time(r["next_action_at"]) if r["status"] == "open" else "-"}</td></tr>')
     table = (f'<div class="card scroll"><table><tr><th>Started</th><th>Customer</th><th>Client</th><th>Type</th><th>Status</th>'
              f'<th>Next follow-up</th></tr>{body}</table></div>' if body else '<div class="card muted">No conversations match.</div>')
     return f'<h1>Conversations</h1>{filters}{table}'
@@ -250,8 +258,8 @@ def page_conversation(conn, info, cid: int) -> str:
 
     actions = '<div class="card"><h2>Actions</h2>'
     if c["status"] == "open":
-        actions += (f'<p class="small muted">Next follow-up: <b>{local(c["next_action_at"])}</b> (Brussels time; '
-                    f'sent Mon–Sat 08:00–20:00)</p>'
+        actions += (f'<p class="small muted">Next follow-up: <b>{send_time(c["next_action_at"])}</b> (Brussels time; '
+                    f'follow-ups go out Mon–Sat 08:00–20:00)</p>'
                     + button_form(f"/admin/c/{cid}/followup", "Send next follow-up now"))
     actions += '<div class="actions">'
     if c["status"] != "won":
