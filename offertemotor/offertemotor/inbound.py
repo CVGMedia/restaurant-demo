@@ -1,0 +1,125 @@
+"""Inbound email: one entry point for everything that arrives by mail.
+
+Two address patterns on REPLY_DOMAIN (catch-all routed to POST /inbound/email):
+  offerte+<client_id>@domain   contractor BCCs this when sending a quote -> quote is logged automatically
+  reply+<contact_id>@domain    customer replies to our messages          -> AI continues the conversation
+
+The envelope recipient must be passed separately (header X-Envelope-To), because BCC addresses
+never appear in the message headers.
+"""
+from __future__ import annotations
+
+import re
+from email import policy
+from email.message import EmailMessage
+from email.parser import BytesParser
+from email.utils import getaddresses, parseaddr, parsedate_to_datetime
+
+from . import db, engine
+
+_QUOTE_RE = re.compile(r"^offerte\+([a-z0-9-]+)@", re.I)
+_REPLY_RE = re.compile(r"^reply\+(\d+)@", re.I)
+
+# Lines that start the quoted part of a reply (Dutch, English, French mail clients).
+_CUT = re.compile(
+    r"^(>|-{2,}\s*(original|oorspronkelijk)|_{5,}|"
+    r"(op|on|le)\s.+(schreef|wrote|a écrit)\s?.*:\s*$|"
+    r"(van|from|de)\s*:\s.+)",
+    re.I,
+)
+
+
+def strip_quoted(text: str) -> str:
+    """Keep only what the customer newly wrote."""
+    kept = []
+    for line in text.splitlines():
+        if _CUT.match(line.strip()):
+            break
+        kept.append(line)
+    return "\n".join(kept).strip()
+
+
+def _body_text(msg: EmailMessage) -> str:
+    part = msg.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return ""
+    text = part.get_content()
+    if part.get_content_type() == "text/html":
+        text = re.sub(r"<(br|/p|/div)[^>]*>", "\n", text, flags=re.I)
+        text = re.sub(r"<[^>]+>", "", text)
+    return text
+
+
+def _pdfs(msg: EmailMessage, max_bytes: int = 10_000_000) -> list[bytes]:
+    out = []
+    for part in msg.iter_attachments():
+        if part.get_content_type() == "application/pdf":
+            data = part.get_content()
+            if isinstance(data, bytes) and len(data) <= max_bytes:
+                out.append(data)
+    return out
+
+
+def handle_raw_email(conn, brain, sender, raw: bytes, envelope_to: str) -> dict:
+    """Route one inbound email. Returns a small status dict (also used as the HTTP response)."""
+    msg = BytesParser(policy=policy.default).parsebytes(raw)
+    from_addr = parseaddr(str(msg.get("From", "")))[1].lower()
+    envelope_to = envelope_to.strip().lower()
+
+    if m := _QUOTE_RE.match(envelope_to):
+        return _log_quote(conn, brain, sender, m.group(1), msg, from_addr)
+    if m := _REPLY_RE.match(envelope_to):
+        return _customer_reply(conn, brain, sender, int(m.group(1)), msg, from_addr)
+    return {"status": "ignored", "reason": "unknown recipient"}
+
+
+def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
+    try:
+        profile = engine.load_client(conn, client_id)
+    except KeyError:
+        return {"status": "ignored", "reason": "unknown client"}
+    if not profile.may_log_quotes(from_addr):
+        # Anyone can send mail to this address: never message strangers based on it.
+        return {"status": "rejected", "reason": "sender not allowed to log quotes"}
+
+    # The customer is whoever the contractor wrote to (To/Cc), excluding our own addresses.
+    recipients = [a.lower() for _, a in getaddresses(msg.get_all("To", []) + msg.get_all("Cc", [])) if a]
+    customers = [a for a in recipients if not _QUOTE_RE.match(a) and not profile.may_log_quotes(a)]
+    if not customers:
+        sender.notify_owner(profile, "Offerte niet gelogd",
+                            f"Ik vond geen klantadres in de mail '{msg.get('Subject', '')}'.")
+        return {"status": "rejected", "reason": "no customer address"}
+
+    ex = brain.extract_quote(profile, str(msg.get("Subject", "")), _body_text(msg), _pdfs(msg))
+    if not ex.is_quote:
+        return {"status": "ignored", "reason": "not a quote"}
+    try:
+        sent_at = parsedate_to_datetime(msg["Date"]).isoformat() if msg.get("Date") else None
+    except (TypeError, ValueError):
+        sent_at = None
+    name = ex.customer_name or parseaddr(str(msg.get("To", "")))[0] or customers[0]
+    contact_id = engine.register_quote(conn, client_id, {
+        "name": name, "email": customers[0], "phone": ex.customer_phone,
+        "reference": ex.reference, "value": ex.value_eur, "description": ex.description,
+        "sent_at": sent_at, "channel": "email",
+    })
+    sender.notify_owner(profile, f"Offerte gelogd: {name}",
+                        f"{ex.description} | EUR {ex.value_eur:,.0f} | ref {ex.reference or '-'}\n"
+                        "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail.")
+    return {"status": "quote_logged", "contact_id": contact_id}
+
+
+def _customer_reply(conn, brain, sender, contact_id, msg, from_addr) -> dict:
+    try:
+        contact = db.get_contact(conn, contact_id)
+    except KeyError:
+        return {"status": "ignored", "reason": "unknown contact"}
+    body = strip_quoted(_body_text(msg)) or "(lege reactie)"
+    if (contact["email"] or "").lower() != from_addr:
+        # Different sender (forward, spoofing, colleague): let a human decide.
+        profile = engine.load_client(conn, contact["client_id"])
+        sender.notify_owner(profile, f"Reactie van onbekend adres over {contact['name']}",
+                            f"Van: {from_addr}\n\n{body}")
+        return {"status": "forwarded_to_owner", "contact_id": contact_id}
+    engine.handle_inbound(conn, brain, sender, contact_id, body)
+    return {"status": "reply_handled", "contact_id": contact_id}

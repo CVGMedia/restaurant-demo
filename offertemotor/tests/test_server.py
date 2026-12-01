@@ -43,6 +43,19 @@ class ServerTest(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
+    def test_inbound_email_requires_secret(self):
+        import os
+        os.environ["INBOUND_SECRET"] = "s3cret"
+        req = urllib.request.Request(self.base + "/inbound/email", data=b"From: a@b\r\n\r\nhi", method="POST",
+                                     headers={"X-Inbound-Secret": "wrong", "X-Envelope-To": "x@y"})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            opener.open(req)
+        self.assertEqual(ctx.exception.code, 401)
+        req.headers["X-inbound-secret"] = "s3cret"
+        with opener.open(req) as r:
+            self.assertEqual(json.loads(r.read())["status"], "ignored")
+
     def test_rejects_bad_token(self):
         self.assertEqual(self.post(f"/webhook/lead/{self.cid}", {"name": "x"}, "bad")[0], 401)
 

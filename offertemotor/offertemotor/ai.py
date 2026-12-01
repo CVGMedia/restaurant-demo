@@ -1,12 +1,14 @@
 """All Claude calls live here. Swap ClaudeBrain for FakeBrain in tests and dry runs."""
 from __future__ import annotations
 
+import base64
 import json
+import re
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
 
-from .models import ClientProfile, FollowUp, InboundAnalysis, LeadReply
+from .models import ClientProfile, FollowUp, InboundAnalysis, LeadReply, QuoteExtract
 
 MODEL = "claude-opus-5-5"
 T = TypeVar("T", bound=BaseModel)
@@ -16,6 +18,7 @@ class Brain(Protocol):
     def lead_reply(self, client: ClientProfile, lead: dict, history: list[dict]) -> LeadReply: ...
     def analyze_inbound(self, client: ClientProfile, quote: dict, history: list[dict]) -> InboundAnalysis: ...
     def followup(self, client: ClientProfile, quote: dict, step: int, history: list[dict]) -> FollowUp: ...
+    def extract_quote(self, client: ClientProfile, subject: str, text: str, pdfs: list[bytes]) -> QuoteExtract: ...
 
 
 def system_prompt(c: ClientProfile) -> str:
@@ -63,7 +66,7 @@ class ClaudeBrain:
         self._client = client or anthropic.Anthropic()
         self._effort = effort
 
-    def _ask(self, profile: ClientProfile, task: str, schema: type[T]) -> T:
+    def _ask(self, profile: ClientProfile, task, schema: type[T]) -> T:
         response = self._client.beta.messages.parse(
             model=MODEL,
             max_tokens=4000,
@@ -112,6 +115,19 @@ class ClaudeBrain:
         )
         return self._ask(client, task, FollowUp)
 
+    def extract_quote(self, client, subject, text, pdfs):
+        content = [
+            {"type": "document",
+             "source": {"type": "base64", "media_type": "application/pdf",
+                        "data": base64.standard_b64encode(pdf).decode("ascii")}}
+            for pdf in pdfs[:3]
+        ]
+        content.append({"type": "text", "text": (
+            "De aannemer zette ons in BCC van deze e-mail aan een klant. Haal de offertegegevens eruit "
+            "(uit de mail en eventuele PDF). Is het geen offerte (bv. factuur, planning, gewone mail), "
+            f"zet dan is_quote=false.\n\nOnderwerp: {subject}\n\nTekst:\n{text[:20000]}")})
+        return self._ask(client, content, QuoteExtract)
+
 
 class FakeBrain:
     """Deterministic stand-in: used by tests and `python -m offertemotor demo`."""
@@ -141,3 +157,12 @@ class FakeBrain:
     def followup(self, client, quote, step, history):
         return FollowUp(message=f"Opvolging {step + 1} voor offerte {quote.get('reference', '')} — "
                                 f"heeft u nog vragen?\n{client.sender_name} van {client.company}")
+
+    def extract_quote(self, client, subject, text, pdfs):
+        blob = f"{subject}\n{text}".lower()
+        amount = re.search(r"(?:€|eur)\s*([\d.]+(?:,\d{2})?)", blob)
+        value = float(amount.group(1).replace(".", "").replace(",", ".")) if amount else 0.0
+        ref = re.search(r"(off[-\w]+)", blob)
+        return QuoteExtract(is_quote="offerte" in blob, customer_name="", customer_phone="",
+                            reference=ref.group(1).upper() if ref else "", value_eur=value,
+                            description=subject)

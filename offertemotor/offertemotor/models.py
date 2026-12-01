@@ -24,6 +24,23 @@ class ClientProfile(BaseModel):
     faq: dict[str, str] = Field(default_factory=dict)
     tone: str = "vriendelijk, kort, concreet, geen marketingtaal"
     followup_days: list[int] = Field(default_factory=lambda: [2, 5, 9, 16, 30])
+    # Addresses allowed to log quotes by BCC (the owner's address is always allowed).
+    quote_senders: list[str] = Field(default_factory=list)
+
+    def may_log_quotes(self, sender: str) -> bool:
+        allowed = {self.owner_email.lower(), *(s.lower() for s in self.quote_senders)}
+        return sender.lower() in allowed
+
+
+class QuoteExtract(BaseModel):
+    """What Claude reads from a BCC'd quote email (and its PDF)."""
+
+    is_quote: bool = Field(description="True only if this email sends a price quote/offerte to a customer.")
+    customer_name: str = Field(description="Customer name, or ''.")
+    customer_phone: str = Field(description="Customer phone if present, or ''.")
+    reference: str = Field(description="Quote number/reference, or ''.")
+    value_eur: float = Field(description="Total quote amount in euros incl. VAT if stated, else the stated total; 0 if unknown.")
+    description: str = Field(description="One line: what the quote is for.")
 
 
 Intent = Literal["book_visit", "ask_question", "handoff_human", "disqualify"]

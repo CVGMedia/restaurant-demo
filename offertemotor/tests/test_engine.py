@@ -116,6 +116,22 @@ class ClaudeRequestShapeTest(unittest.TestCase):
         self.assertNotIn("thinking", captured)          # thinking cannot be disabled on this model
         self.assertEqual(reply.lead_score, 5)            # clamped
 
+    def test_extract_quote_sends_pdf_as_document(self):
+        from offertemotor.models import QuoteExtract
+        captured = {}
+
+        def parse(**kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(stop_reason="end_turn", parsed_output=QuoteExtract(
+                is_quote=True, customer_name="Tom", customer_phone="", reference="Q1", value_eur=1.0, description="x"))
+
+        fake_client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+        ClaudeBrain(client=fake_client).extract_quote(PROFILE, "Offerte", "tekst", [b"%PDF-1.4"])
+        content = captured["messages"][0]["content"]
+        self.assertEqual(content[0]["type"], "document")
+        self.assertEqual(content[0]["source"]["media_type"], "application/pdf")
+        self.assertEqual(content[-1]["type"], "text")
+
     def test_refusal_raises(self):
         fake_client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(
             parse=lambda **k: SimpleNamespace(stop_reason="refusal", parsed_output=None))))

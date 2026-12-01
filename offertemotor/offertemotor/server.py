@@ -5,16 +5,22 @@ POST /webhook/quote/<client_id>    JSON: name, email, phone, reference, value, d
 POST /webhook/reply/<client_id>    JSON: contact_id, body        (from inbound-email parser / WhatsApp relay)
 POST /webhook/outcome/<client_id>  JSON: contact_id, outcome ('won'|'lost')
 GET  /report/<client_id>?days=30
-All requests need header  X-Api-Token: <client token>
+All requests above need header  X-Api-Token: <client token>
+
+POST /inbound/email   raw MIME body; headers X-Inbound-Secret (= env INBOUND_SECRET) and
+                      X-Envelope-To (the real recipient). Sent by the Cloudflare Email Worker in
+                      deploy/email-worker.js. Handles BCC'd quotes and customer replies.
 """
 from __future__ import annotations
 
 import json
+import os
+import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import db, engine, report
+from . import db, engine, inbound, report
 
 _lock = threading.Lock()   # SQLite + simple handlers: serialise writes
 
@@ -50,6 +56,8 @@ def make_handler(db_path: str, brain, sender):
 
         def do_POST(self):
             parts = self._route()
+            if parts == ["inbound", "email"]:
+                return self._inbound_email()
             if len(parts) != 3 or parts[0] != "webhook":
                 return self._reply(404, {"error": "not found"})
             kind, client_id = parts[1], parts[2]
@@ -80,6 +88,19 @@ def make_handler(db_path: str, brain, sender):
                 except (KeyError, ValueError) as e:
                     return self._reply(400, {"error": str(e)})
             self._reply(200, {"ok": True, "contact_id": cid})
+
+        def _inbound_email(self):
+            secret = os.environ.get("INBOUND_SECRET", "")
+            if not secret or not secrets.compare_digest(self.headers.get("X-Inbound-Secret", ""), secret):
+                return self._reply(401, {"error": "unauthorised"})
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > 25_000_000:
+                return self._reply(413, {"error": "too large"})
+            raw = self.rfile.read(length)
+            with _lock:
+                conn = db.connect(db_path)
+                result = inbound.handle_raw_email(conn, brain, sender, raw, self.headers.get("X-Envelope-To", ""))
+            self._reply(200, result)
 
         def log_message(self, fmt, *args):  # quieter logs
             print("[http]", fmt % args)
