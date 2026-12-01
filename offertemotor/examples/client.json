@@ -1,0 +1,21 @@
+{
+  "id": "voorbeeld-warmtepompen",
+  "company": "Voorbeeld Warmtepompen BV",
+  "trade": "warmtepompen, zonnepanelen en thuisbatterijen",
+  "region": "Kempen en provincie Antwerpen",
+  "language": "nl-BE",
+  "owner_name": "Jan",
+  "owner_email": "jan@voorbeeld-warmtepompen.be",
+  "sender_name": "digitale assistent",
+  "booking_url": "https://cal.com/voorbeeld/plaatsbezoek",
+  "services": ["lucht-water warmtepompen", "hybride warmtepompen", "zonnepanelen", "thuisbatterijen", "onderhoud"],
+  "price_guidance": "Een lucht-water warmtepomp voor een gemiddelde woning kost meestal tussen 9.000 en 16.000 euro incl. plaatsing en btw; de exacte prijs volgt na een gratis plaatsbezoek.",
+  "not_served": ["airco voor bedrijven", "projecten buiten de provincie Antwerpen"],
+  "faq": {
+    "Is het plaatsbezoek gratis?": "Ja, het plaatsbezoek en de offerte zijn gratis en vrijblijvend.",
+    "Hoe snel kunnen jullie plaatsen?": "Meestal binnen 4 tot 8 weken na akkoord, afhankelijk van de levering.",
+    "Helpen jullie met premies?": "Ja, we zeggen tijdens het plaatsbezoek op welke premies u recht heeft en helpen met de aanvraag."
+  },
+  "tone": "vriendelijk, kort, concreet, geen marketingtaal",
+  "followup_days": [2, 5, 9, 16, 30]
+}

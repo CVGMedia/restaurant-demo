@@ -1,0 +1,93 @@
+"""Tiny HTTP API (stdlib only). Put it behind Caddy/nginx for HTTPS.
+
+POST /webhook/lead/<client_id>     JSON form fields: name, email, phone, postcode, message, whatsapp_optin
+POST /webhook/quote/<client_id>    JSON: name, email, phone, reference, value, description, sent_at, channel
+POST /webhook/reply/<client_id>    JSON: contact_id, body        (from inbound-email parser / WhatsApp relay)
+POST /webhook/outcome/<client_id>  JSON: contact_id, outcome ('won'|'lost')
+GET  /report/<client_id>?days=30
+All requests need header  X-Api-Token: <client token>
+"""
+from __future__ import annotations
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+from . import db, engine, report
+
+_lock = threading.Lock()   # SQLite + simple handlers: serialise writes
+
+
+def make_handler(db_path: str, brain, sender):
+    class Handler(BaseHTTPRequestHandler):
+        def _reply(self, code: int, payload: dict) -> None:
+            data = json.dumps(payload, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _route(self):
+            parts = urlparse(self.path).path.strip("/").split("/")
+            return parts
+
+        def _authorised(self, conn, client_id: str) -> bool:
+            return engine.check_token(conn, client_id, self.headers.get("X-Api-Token", ""))
+
+        def do_GET(self):
+            parts = self._route()
+            if parts == ["health"]:
+                return self._reply(200, {"ok": True})
+            if len(parts) == 2 and parts[0] == "report":
+                conn = db.connect(db_path)
+                if not self._authorised(conn, parts[1]):
+                    return self._reply(401, {"error": "unauthorised"})
+                days = int(parse_qs(urlparse(self.path).query).get("days", ["30"])[0])
+                return self._reply(200, report.build(conn, parts[1], days))
+            self._reply(404, {"error": "not found"})
+
+        def do_POST(self):
+            parts = self._route()
+            if len(parts) != 3 or parts[0] != "webhook":
+                return self._reply(404, {"error": "not found"})
+            kind, client_id = parts[1], parts[2]
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except (ValueError, json.JSONDecodeError):
+                return self._reply(400, {"error": "invalid json"})
+            with _lock:
+                conn = db.connect(db_path)
+                if not self._authorised(conn, client_id):
+                    return self._reply(401, {"error": "unauthorised"})
+                try:
+                    if kind == "lead":
+                        cid = engine.handle_new_lead(conn, brain, sender, client_id, body)
+                    elif kind == "quote":
+                        cid = engine.register_quote(conn, client_id, body)
+                    elif kind in ("reply", "outcome"):
+                        cid = int(body["contact_id"])
+                        if db.get_contact(conn, cid)["client_id"] != client_id:
+                            return self._reply(403, {"error": "contact belongs to another client"})
+                        if kind == "reply":
+                            engine.handle_inbound(conn, brain, sender, cid, str(body["body"]))
+                        else:
+                            engine.mark_outcome(conn, cid, body["outcome"])
+                    else:
+                        return self._reply(404, {"error": "unknown webhook"})
+                except (KeyError, ValueError) as e:
+                    return self._reply(400, {"error": str(e)})
+            self._reply(200, {"ok": True, "contact_id": cid})
+
+        def log_message(self, fmt, *args):  # quieter logs
+            print("[http]", fmt % args)
+
+    return Handler
+
+
+def serve(db_path: str, brain, sender, host: str = "127.0.0.1", port: int = 8080) -> None:
+    httpd = ThreadingHTTPServer((host, port), make_handler(db_path, brain, sender))
+    print(f"OfferteMotor listening on http://{host}:{port}")
+    httpd.serve_forever()
