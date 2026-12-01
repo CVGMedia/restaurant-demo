@@ -86,9 +86,8 @@ onboarding, then paid ads to contractors.
 **January: launch outreach.** ✅ *Checkpoint 31 Jan: ≥5 proof-month clients started, ≥1 pilot shows a
 recovered quote.* If missed: test a different trade first (switch heat pumps → roofing/renovation),
 then a different message, before adding volume.
-- Build next: **"BCC to log quotes"**. The contractor BCCs `offerte@…` when sending a quote; inbound
-  email + Claude extracts name/amount/date and calls `/webhook/quote`. Without this, contractors forget to
-  log their quotes. It's the #1 adoption risk.
+- ✅ Built: **BCC quote logging** (the #1 adoption risk), one-click won/lost links, automatic monthly
+  ROI reports, onboarding profile drafter. In January: run all of them live with the 2 pilots and fix whatever breaks.
 
 **February–March: scale sending to ~3,000/month.** ✅ *Checkpoint 31 Mar: ≥10 paying clients, revenue
 ≥ €10k.* If missed: raise price to €890 for new clients (the ROI supports it) and add a partner channel:
@@ -114,7 +113,7 @@ revenue) for onboarding calls. Add the next trade. Turn client reports into case
 
 1. **Not enough sales** (most likely cause of failure). Fix: checkpoints above; lead with the speed-test
    number; phone day; partner channel.
-2. **Clients don't log quotes.** Fix: BCC logging in January; onboarding includes testing it live.
+2. **Clients don't log quotes.** Fix: BCC logging (built); onboarding includes testing it live with a real quote.
 3. **Email deliverability.** Fix: separate domains, warm-up, ≤40 emails/mailbox/day, plain text, no links in mail 1.
 4. **An AI message goes wrong in front of a customer.** Fix: strict prompt facts-only, handoff rules,
    refusal → human, weekly conversation review. The tests cover the handoff paths.

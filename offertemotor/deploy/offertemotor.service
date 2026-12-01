@@ -1,0 +1,16 @@
+# /etc/systemd/system/offertemotor.service
+# sudo systemctl daemon-reload && sudo systemctl enable --now offertemotor
+[Unit]
+Description=OfferteMotor webhook server
+After=network-online.target
+
+[Service]
+User=offertemotor
+WorkingDirectory=/opt/offertemotor
+EnvironmentFile=/etc/offertemotor.env
+ExecStart=/opt/offertemotor/.venv/bin/python -m offertemotor serve --live --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

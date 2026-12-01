@@ -47,3 +47,15 @@ def render_text(r: dict) -> str:
         f"- Openstaande offertewaarde: EUR {r['open_quote_value_eur']:,.0f}\n"
         f"- Doorgegeven aan u: {r['handoffs']}\n"
     )
+
+
+def send_all(conn, sender, days: int = 30) -> int:
+    """Email every active client their report. Returns how many were sent."""
+    sent = 0
+    for row in conn.execute("SELECT id FROM clients WHERE active=1").fetchall():
+        profile = load_client(conn, row["id"])
+        r = build(conn, row["id"], days)
+        sender.notify_owner(profile, f"Uw maandrapport: EUR {r['revenue_won_after_followup_eur']:,.0f} "
+                                     "getekend na opvolging", render_text(r))
+        sent += 1
+    return sent

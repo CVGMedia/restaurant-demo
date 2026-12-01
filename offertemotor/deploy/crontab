@@ -1,0 +1,7 @@
+# crontab -u offertemotor deploy/crontab
+# Follow-ups every 15 minutes (the app itself only sends Mon-Sat 08:00-20:00 Brussels time)
+*/15 * * * * cd /opt/offertemotor && set -a && . /etc/offertemotor.env && .venv/bin/python -m offertemotor tick --live >> /var/log/offertemotor/tick.log 2>&1
+# Monthly ROI report to every client, 1st of the month 08:05
+5 8 1 * * cd /opt/offertemotor && set -a && . /etc/offertemotor.env && .venv/bin/python -m offertemotor send-reports --live >> /var/log/offertemotor/reports.log 2>&1
+# Nightly database backup (keep 14 days)
+30 2 * * * sqlite3 /var/lib/offertemotor/db.sqlite3 ".backup /var/backups/offertemotor/db-$(date +\%F).sqlite3" && find /var/backups/offertemotor -mtime +14 -delete

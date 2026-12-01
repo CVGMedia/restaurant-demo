@@ -76,13 +76,25 @@ def main() -> None:
     s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
     t = sub.add_parser("tick")
     r = sub.add_parser("report"); r.add_argument("client_id"); r.add_argument("--days", type=int, default=30)
+    sr = sub.add_parser("send-reports", help="email the ROI report to every active client (cron, 1st of month)")
+    sr.add_argument("--days", type=int, default=30); sr.add_argument("--live", action="store_true")
     sub.add_parser("demo")
+    d = sub.add_parser("draft-profile", help="draft a client profile JSON from their website")
+    d.add_argument("client_id"); d.add_argument("owner_email"); d.add_argument("urls", nargs="+")
     for sp in (s, t):
         sp.add_argument("--live", action="store_true"); sp.add_argument("--fake", action="store_true")
     args = p.parse_args()
 
     if args.cmd == "demo":
         return demo()
+    if args.cmd == "draft-profile":
+        import sys
+        from .onboarding import draft_profile, fetch_text
+        pages = {u: fetch_text(u) for u in args.urls}
+        profile, questions = draft_profile(args.client_id, args.owner_email, pages)
+        print(profile.model_dump_json(indent=2))
+        print("\nAsk on the onboarding call:\n- " + "\n- ".join(questions or ["(none)"]), file=sys.stderr)
+        return
     conn = db.connect(DB_PATH)
     if args.cmd == "add-client":
         with open(args.profile, encoding="utf-8") as f:
@@ -95,6 +107,8 @@ def main() -> None:
         print(f"sent {engine.tick(conn, _brain(args), _sender(args))} follow-ups")
     elif args.cmd == "report":
         print(report.render_text(report.build(conn, args.client_id, args.days)))
+    elif args.cmd == "send-reports":
+        print(f"sent {report.send_all(conn, _sender(args), args.days)} reports")
 
 
 if __name__ == "__main__":

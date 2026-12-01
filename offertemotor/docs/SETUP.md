@@ -7,7 +7,10 @@ python -m offertemotor demo                 # offline walkthrough, no API key ne
 python -m unittest discover -s tests        # all tests must pass
 ```
 
-## 2. Server (one evening)
+## 2. Server (one evening). Ready-made files are in `deploy/`
+`deploy/offertemotor.service` (systemd), `deploy/Caddyfile` (HTTPS), `deploy/crontab` (follow-ups every
+15 min, monthly reports, nightly backup), `deploy/offertemotor.env.example` (all settings).
+
 1. Rent a small EU VPS (Ubuntu). Install Python 3.11+ and Caddy (automatic HTTPS).
 2. Copy this folder, run `pip install -r requirements.txt`.
 3. Environment variables (in a systemd unit or `.env`, never in git):
@@ -22,19 +25,29 @@ python -m unittest discover -s tests        # all tests must pass
 6. Daily backup of the SQLite file to another location.
 
 ## 3. Add a client (onboarding call, ~1.5h)
-1. Copy `examples/client.json`, fill in their services, price guidance, region and FAQ. (Tip: let Claude
-   draft it from their website, then go through it with them on the call.) Have them approve it.
+1. Before the call: `python -m offertemotor draft-profile <id> <owner_email> <their website URLs> > clients/<id>.json`.
+   Claude drafts the profile from their site and prints the open questions to ask. Go through every field with
+   them on the call (prices and lead times must come from them), and have them approve it.
 2. `python -m offertemotor add-client clients/<id>.json` gives you their API token.
 3. Connect their website form to `POST /webhook/lead/<id>` with header `X-Api-Token`.
    Most form builders and WordPress plugins (e.g. via Zapier/Make free tier, or a webhook add-on) can do this.
-4. Quotes: until BCC logging is built, they log quotes via a simple form that posts to `/webhook/quote/<id>`.
-5. Test live together: submit their form from your phone and watch the reply arrive.
+4. Quotes: the contractor adds `offerte+<id>@REPLY_DOMAIN` in BCC when sending a quote. Claude reads the
+   mail and PDF and logs it, and the owner gets a confirmation. Only `owner_email` and `quote_senders`
+   addresses can log quotes. Test this live on the call with a real quote.
+5. Outcomes: every owner notification about a quote has "Getekend? / Verloren?" mail links. One click
+   records the outcome, which feeds the monthly ROI report (sent automatically on the 1st).
+6. Test live together: submit their form from your phone and watch the reply arrive.
 
-## 4. Inbound replies
-Replies to emails go to `reply+<contact_id>@REPLY_DOMAIN`. Route that domain's mail (Cloudflare
-Email Routing + an Email Worker, or Postmark/Mailgun inbound) to
-`POST /webhook/reply/<client_id>` with `{"contact_id": <id>, "body": "<plain text>"}`.
-Strip quoted history before posting.
+## 4. Inbound email (quotes, replies, outcomes)
+Put REPLY_DOMAIN on Cloudflare (free), enable Email Routing with a catch-all rule to the Worker in
+`deploy/email-worker.js`, and set its `APP_URL` and `INBOUND_SECRET`. All mail then flows to
+`POST /inbound/email`:
+- `offerte+<client_id>@`: BCC'd quotes get logged
+- `reply+<contact_id>@`: customer replies (quoted history stripped) continue the conversation; replies
+  from an unexpected address go to the owner instead
+- `won+<id>@` / `lost+<id>@`: the owner's one-click outcome links
+
+Set up SPF/DKIM for the SMTP sender domain so messages land in the inbox.
 
 ## 5. WhatsApp (optional, after first clients)
 Meta WhatsApp Business Cloud API: create the app, a phone number per client (or per brand), set
@@ -45,6 +58,9 @@ Meta yet**. Test with your own number first.
 ## Status of the code
 - Tested: lead handling, quote cadence, quiet hours, reply handling, handoffs, refusals, reports, webhook
   auth, and the exact Claude request (validated against the real SDK with a local stub).
-- **Not yet run against the live services:** the Claude API (no key was available while building), SMTP and WhatsApp.
+- Also tested: BCC quote parsing (incl. PDF request shape), reply stripping, sender checks, outcome links,
+  profile drafting, monthly report sending.
+- **Not yet run against the live services:** the Claude API (no key was available while building), SMTP,
+  WhatsApp and the Cloudflare Email Worker.
   Your first live step: set the key, run `serve` (without `--live`, so messages are printed rather than sent) and
   post a test lead with curl.

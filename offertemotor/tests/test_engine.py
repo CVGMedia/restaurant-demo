@@ -25,6 +25,10 @@ class EngineTest(unittest.TestCase):
         self.token = engine.add_client(self.conn, PROFILE)
         self.brain, self.sender = FakeBrain(), ConsoleSender()
 
+    def test_send_all_reports(self):
+        self.assertEqual(report.send_all(self.conn, self.sender), 1)
+        self.assertEqual(self.sender.sent[-1][0], PROFILE.owner_email)
+
     def test_token_check(self):
         self.assertTrue(engine.check_token(self.conn, PROFILE.id, self.token))
         self.assertFalse(engine.check_token(self.conn, PROFILE.id, "wrong"))

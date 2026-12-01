@@ -9,6 +9,7 @@ never appear in the message headers.
 """
 from __future__ import annotations
 
+import os
 import re
 from email import policy
 from email.message import EmailMessage
@@ -19,6 +20,7 @@ from . import db, engine
 
 _QUOTE_RE = re.compile(r"^offerte\+([a-z0-9-]+)@", re.I)
 _REPLY_RE = re.compile(r"^reply\+(\d+)@", re.I)
+_OUTCOME_RE = re.compile(r"^(won|lost)\+(\d+)@", re.I)
 
 # Lines that start the quoted part of a reply (Dutch, English, French mail clients).
 _CUT = re.compile(
@@ -68,6 +70,8 @@ def handle_raw_email(conn, brain, sender, raw: bytes, envelope_to: str) -> dict:
 
     if m := _QUOTE_RE.match(envelope_to):
         return _log_quote(conn, brain, sender, m.group(1), msg, from_addr)
+    if m := _OUTCOME_RE.match(envelope_to):
+        return _owner_outcome(conn, sender, m.group(1).lower(), int(m.group(2)), from_addr)
     if m := _REPLY_RE.match(envelope_to):
         return _customer_reply(conn, brain, sender, int(m.group(1)), msg, from_addr)
     return {"status": "ignored", "reason": "unknown recipient"}
@@ -105,7 +109,8 @@ def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
     })
     sender.notify_owner(profile, f"Offerte gelogd: {name}",
                         f"{ex.description} | EUR {ex.value_eur:,.0f} | ref {ex.reference or '-'}\n"
-                        "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail.")
+                        "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail."
+                        + (outcome_links(contact_id, os.environ["REPLY_DOMAIN"]) if os.environ.get("REPLY_DOMAIN") else ""))
     return {"status": "quote_logged", "contact_id": contact_id}
 
 
@@ -123,3 +128,24 @@ def _customer_reply(conn, brain, sender, contact_id, msg, from_addr) -> dict:
         return {"status": "forwarded_to_owner", "contact_id": contact_id}
     engine.handle_inbound(conn, brain, sender, contact_id, body)
     return {"status": "reply_handled", "contact_id": contact_id}
+
+
+def _owner_outcome(conn, sender, outcome, contact_id, from_addr) -> dict:
+    """Owner clicked a 'gewonnen'/'verloren' mailto link in a notification."""
+    try:
+        contact = db.get_contact(conn, contact_id)
+    except KeyError:
+        return {"status": "ignored", "reason": "unknown contact"}
+    profile = engine.load_client(conn, contact["client_id"])
+    if not profile.may_log_quotes(from_addr):
+        return {"status": "rejected", "reason": "sender not allowed"}
+    engine.mark_outcome(conn, contact_id, outcome)
+    word = "gewonnen" if outcome == "won" else "verloren"
+    sender.notify_owner(profile, f"Genoteerd: {contact['name']} = {word}", "Opvolging voor deze klant is gestopt.")
+    return {"status": f"marked_{outcome}", "contact_id": contact_id}
+
+
+def outcome_links(contact_id: int, domain: str) -> str:
+    """Footer for owner notifications: one click marks the outcome."""
+    return (f"\n\nGetekend? mailto:won+{contact_id}@{domain}?subject=gewonnen"
+            f"\nVerloren? mailto:lost+{contact_id}@{domain}?subject=verloren")

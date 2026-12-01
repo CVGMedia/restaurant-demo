@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -58,8 +59,12 @@ def _handoff(conn, sender, profile, contact, subject: str, reason: str) -> None:
     conn.execute("UPDATE contacts SET status='handoff', next_action_at=NULL WHERE id=?", (contact["id"],))
     db.add_message(conn, contact["id"], "note", f"Overgedragen aan eigenaar: {reason}")
     convo = "\n".join(f"{h['direction'].upper()}: {h['body']}" for h in db.history(conn, contact["id"]))
+    footer = ""
+    if contact["kind"] == "quote" and os.environ.get("REPLY_DOMAIN"):
+        from .inbound import outcome_links
+        footer = outcome_links(contact["id"], os.environ["REPLY_DOMAIN"])
     sender.notify_owner(profile, subject,
-                        f"{reason}\n\nKlant: {contact['name']} | {contact['email'] or ''} {contact['phone'] or ''}\n\n{convo}")
+                        f"{reason}\n\nKlant: {contact['name']} | {contact['email'] or ''} {contact['phone'] or ''}\n\n{convo}{footer}")
 
 
 def _send(conn, sender, profile, contact, body: str) -> None:

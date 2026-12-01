@@ -12,6 +12,7 @@ AI lead response + automatic quote follow-up for contractors in Dutch-speaking B
 | `growth/prospects.py` | Sales automation: prospect CSV → personalised 3-mail cold sequence |
 | `sales/` | Offer and demo-call script (Dutch) |
 | `site/index.html` | Landing page (Dutch) |
+| `deploy/` | systemd unit, Caddy, crontab, env template, Cloudflare Email Worker |
 
 ```bash
 pip install -r requirements.txt

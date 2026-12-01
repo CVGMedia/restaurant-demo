@@ -72,6 +72,14 @@ class InboundTest(unittest.TestCase):
         self.assertEqual(r["status"], "forwarded_to_owner")
         self.assertEqual(db.get_contact(self.conn, qid)["status"], "open")
 
+    def test_owner_marks_outcome_by_mail(self):
+        qid = engine.register_quote(self.conn, PROFILE.id, {"name": "Tom", "email": "tom@example.com", "value": 9000})
+        r = self.run_mail(mail("someone@else.example", "x", "gewonnen", ""), f"won+{qid}@in.example.com")
+        self.assertEqual(r["status"], "rejected")
+        r = self.run_mail(mail(PROFILE.owner_email, "x", "gewonnen", ""), f"won+{qid}@in.example.com")
+        self.assertEqual(r["status"], "marked_won")
+        self.assertEqual(db.get_contact(self.conn, qid)["status"], "won")
+
     def test_strip_quoted_variants(self):
         self.assertEqual(inbound.strip_quoted("Ja graag\nOn Tue, Jan 12, 2027 at 10:00 Bob wrote:\n> x"), "Ja graag")
         self.assertEqual(inbound.strip_quoted("Ok\n-----Original Message-----\nblah"), "Ok")
