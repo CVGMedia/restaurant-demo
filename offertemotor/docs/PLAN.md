@@ -80,7 +80,7 @@ onboarding, then paid ads to contractors.
 **Weeks 3–4 (Dec 15–31): two pilot clients, free**
 - Pick 2 contractors you can reach personally (network, a neighbour, LinkedIn). Run them for free in
   exchange for a testimonial and real numbers.
-- Speed-test 100 prospects: submit a real-looking enquiry on their website form (in your own name, honest
+- Speed-test 100 prospects (`growth/speedtest.py` logs it and finds the replies in your mailbox): submit a real-looking enquiry on their website form (in your own name, honest
   question) and log the reply time. This number is your best cold-email hook.
 
 **January: launch outreach.** ✅ *Checkpoint 31 Jan: ≥5 proof-month clients started, ≥1 pilot shows a

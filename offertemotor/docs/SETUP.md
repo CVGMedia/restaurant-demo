@@ -49,7 +49,17 @@ Put REPLY_DOMAIN on Cloudflare (free), enable Email Routing with a catch-all rul
 
 Set up SPF/DKIM for the SMTP sender domain so messages land in the inbox.
 
-## 5. WhatsApp (optional, after first clients)
+## 5. Live demo for sales calls
+Set `DEMO_ENABLED=1`. Before a call, create a demo profile from the prospect's website (`id` must start with `demo-`):
+```bash
+python -m offertemotor draft-profile demo-dakco you@yourdomain https://dakco.be > clients/demo-dakco.json
+python -m offertemotor add-client clients/demo-dakco.json
+```
+On the call, share `https://app.<yourdomain>/demo/demo-dakco`. The prospect types a question as if they were
+their own customer and sees their company's reply plus the owner alert. Nothing is sent, demo contacts are never
+followed up, and it is rate-limited (6/hour per IP, 100/day) because each request is a Claude call.
+
+## 6. WhatsApp (optional, after first clients)
 Meta WhatsApp Business Cloud API: create the app, a phone number per client (or per brand), set
 `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_ID`. Submit follow-up templates for approval. Until then, keep the
 follow-ups on email. The WhatsApp sender code is written against the Cloud API but **has not been run against

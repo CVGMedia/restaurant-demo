@@ -7,6 +7,7 @@ POST /webhook/outcome/<client_id>  JSON: contact_id, outcome ('won'|'lost')
 GET  /report/<client_id>?days=30
 All requests above need header  X-Api-Token: <client token>
 
+GET  /demo/demo-<id>  + POST /demo/demo-<id>/lead   live sales demo (DEMO_ENABLED=1), see demo.py
 POST /inbound/email   raw MIME body; headers X-Inbound-Secret (= env INBOUND_SECRET) and
                       X-Envelope-To (the real recipient). Sent by the Cloudflare Email Worker in
                       deploy/email-worker.js. Handles BCC'd quotes and customer replies.
@@ -20,12 +21,14 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import db, engine, inbound, report
+from . import db, demo, engine, inbound, report
 
 _lock = threading.Lock()   # SQLite + simple handlers: serialise writes
 
 
 def make_handler(db_path: str, brain, sender):
+    limiter = demo.RateLimiter()
+
     class Handler(BaseHTTPRequestHandler):
         def _reply(self, code: int, payload: dict) -> None:
             data = json.dumps(payload, ensure_ascii=False).encode()
@@ -46,6 +49,17 @@ def make_handler(db_path: str, brain, sender):
             parts = self._route()
             if parts == ["health"]:
                 return self._reply(200, {"ok": True})
+            if len(parts) == 2 and parts[0] == "demo" and demo.enabled() and demo.is_demo_client(parts[1]):
+                try:
+                    company = engine.load_client(db.connect(db_path), parts[1]).company
+                except KeyError:
+                    return self._reply(404, {"error": "not found"})
+                data = demo.page(company).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                return self.wfile.write(data)
             if len(parts) == 2 and parts[0] == "report":
                 conn = db.connect(db_path)
                 if not self._authorised(conn, parts[1]):
@@ -58,6 +72,8 @@ def make_handler(db_path: str, brain, sender):
             parts = self._route()
             if parts == ["inbound", "email"]:
                 return self._inbound_email()
+            if len(parts) == 3 and parts[0] == "demo" and parts[2] == "lead":
+                return self._demo_lead(parts[1])
             if len(parts) != 3 or parts[0] != "webhook":
                 return self._reply(404, {"error": "not found"})
             kind, client_id = parts[1], parts[2]
@@ -88,6 +104,25 @@ def make_handler(db_path: str, brain, sender):
                 except (KeyError, ValueError) as e:
                     return self._reply(400, {"error": str(e)})
             self._reply(200, {"ok": True, "contact_id": cid})
+
+        def _demo_lead(self, client_id: str):
+            if not (demo.enabled() and demo.is_demo_client(client_id)):
+                return self._reply(404, {"error": "not found"})
+            # Last entry = the address Caddy saw; earlier entries can be forged by the client.
+            ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[-1].strip()
+            if not limiter.allow(ip):
+                return self._reply(429, {"error": "te veel aanvragen, probeer later opnieuw"})
+            try:
+                length = min(int(self.headers.get("Content-Length", "0")), 20_000)
+                form = json.loads(self.rfile.read(length) or b"{}")
+            except (ValueError, json.JSONDecodeError):
+                return self._reply(400, {"error": "invalid json"})
+            with _lock:
+                conn = db.connect(db_path)
+                try:
+                    return self._reply(200, demo.run(conn, brain, client_id, form))
+                except KeyError:
+                    return self._reply(404, {"error": "not found"})
 
         def _inbound_email(self):
             secret = os.environ.get("INBOUND_SECRET", "")

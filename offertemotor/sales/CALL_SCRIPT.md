@@ -15,8 +15,9 @@ toon ik in 5 minuten wat wij doen. Als het niet past, zeg ik dat ook. Goed?"
 - Reken samen: *"Stel dat er 1 op 10 van die stille offertes alsnog getekend wordt. Dat is X euro per maand."*
 
 **3. Demo (5 min)**
-Vul live hun eigen websiteformulier in (of het voorbeeldformulier) en laat het antwoord binnen een minuut
-op uw telefoon zien. Toon daarna één opvolgbericht en het maandrapport.
+Stuur de demolink met hun eigen bedrijfsnaam (docs/SETUP.md, stap 5). Laat hén een vraag typen zoals een
+klant dat zou doen. Ze zien binnen enkele seconden het antwoord in naam van hun eigen bedrijf, en de melding
+die zij als zaakvoerder zouden krijgen. Toon daarna één opvolgbericht en het maandrapport.
 
 **4. Afsluiten (5 min)**
 "Zal ik de proefmaand voor u opstarten? Het kost u één uur voor de opstartcall. Als er na 30 dagen geen extra

@@ -10,6 +10,8 @@ AI lead response + automatic quote follow-up for contractors in Dutch-speaking B
 | `docs/LEGAL.md` | GDPR / cold email / WhatsApp / AI Act checklist |
 | `offertemotor/` | The product: webhook server, Claude-powered replies, follow-up scheduler, ROI reports |
 | `growth/prospects.py` | Sales automation: prospect CSV → personalised 3-mail cold sequence |
+| `growth/speedtest.py` | Mystery-shopper speed test: log enquiries, auto-detect replies via IMAP, market stats |
+| `offertemotor/demo.py` | Live demo page for sales calls, personalised to the prospect's own company |
 | `sales/` | Offer and demo-call script (Dutch) |
 | `site/index.html` | Landing page (Dutch) |
 | `deploy/` | systemd unit, Caddy, crontab, env template, Cloudflare Email Worker |
