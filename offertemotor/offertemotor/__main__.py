@@ -5,6 +5,7 @@ python -m offertemotor serve [--live]                       -> webhook server
 python -m offertemotor tick  [--live]                       -> send due follow-ups (cron, every 15 min)
 python -m offertemotor report <client_id> [--days 30]
 python -m offertemotor demo                                 -> full offline walkthrough, no API key needed
+python -m offertemotor app                                  -> dashboard in your browser (or double-click start-offertemotor.bat)
 
 --live uses Claude + real email/WhatsApp. Without it: Claude is still used if ANTHROPIC credentials
 exist, but messages are printed instead of sent. --fake uses the offline FakeBrain.
@@ -22,11 +23,33 @@ from .ai import ClaudeBrain, FakeBrain
 from .channels import ConsoleSender, LiveSender
 from .models import ClientProfile
 
+def load_env_file(path: str = ".env") -> None:
+    """Read KEY=VALUE lines from .env (if present) without overriding variables that are already set."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            value = value.strip().strip('"').strip("'")
+            if key.strip() and value:
+                os.environ.setdefault(key.strip(), value)
+
+
+load_env_file()
 DB_PATH = os.environ.get("OFFERTEMOTOR_DB", "offertemotor.sqlite3")
 
 
+def has_claude_key() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
 def _brain(args):
-    return FakeBrain() if getattr(args, "fake", False) else ClaudeBrain()
+    if getattr(args, "fake", False) or (getattr(args, "cmd", "") == "app" and not has_claude_key()):
+        return FakeBrain()
+    return ClaudeBrain()
 
 
 def _sender(args):
@@ -73,6 +96,8 @@ def main() -> None:
     p = argparse.ArgumentParser(prog="offertemotor")
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add-client"); a.add_argument("profile")
+    ap = sub.add_parser("app", help="start the server and open the dashboard in your browser")
+    ap.add_argument("--port", type=int, default=8080); ap.add_argument("--live", action="store_true")
     s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
     t = sub.add_parser("tick")
     r = sub.add_parser("report"); r.add_argument("client_id"); r.add_argument("--days", type=int, default=30)
@@ -100,9 +125,12 @@ def main() -> None:
         with open(args.profile, encoding="utf-8") as f:
             token = engine.add_client(conn, ClientProfile.model_validate(json.load(f)))
         print(f"Client added. API token (store it in the client's form integration): {token}")
-    elif args.cmd == "serve":
+    elif args.cmd in ("serve", "app"):
         from .server import serve
-        serve(DB_PATH, _brain(args), _sender(args), args.host, args.port)
+        brain = _brain(args)
+        info = {"live": bool(getattr(args, "live", False)), "claude": isinstance(brain, ClaudeBrain)}
+        host = getattr(args, "host", "127.0.0.1")
+        serve(DB_PATH, brain, _sender(args), host, args.port, info, open_browser=args.cmd == "app")
     elif args.cmd == "tick":
         print(f"sent {engine.tick(conn, _brain(args), _sender(args))} follow-ups")
     elif args.cmd == "report":

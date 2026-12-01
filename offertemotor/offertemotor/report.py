@@ -5,6 +5,7 @@ import statistics
 from datetime import datetime, timedelta, timezone
 
 from . import db
+from . import engine
 from .engine import load_client
 
 
@@ -55,7 +56,7 @@ def send_all(conn, sender, days: int = 30) -> int:
     for row in conn.execute("SELECT id FROM clients WHERE active=1").fetchall():
         profile = load_client(conn, row["id"])
         r = build(conn, row["id"], days)
-        sender.notify_owner(profile, f"Uw maandrapport: EUR {r['revenue_won_after_followup_eur']:,.0f} "
+        engine.alert(conn, sender, profile, f"Uw maandrapport: EUR {r['revenue_won_after_followup_eur']:,.0f} "
                                      "getekend na opvolging", render_text(r))
         sent += 1
     return sent

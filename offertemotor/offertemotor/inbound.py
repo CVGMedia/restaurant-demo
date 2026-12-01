@@ -90,7 +90,7 @@ def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
     recipients = [a.lower() for _, a in getaddresses(msg.get_all("To", []) + msg.get_all("Cc", [])) if a]
     customers = [a for a in recipients if not _QUOTE_RE.match(a) and not profile.may_log_quotes(a)]
     if not customers:
-        sender.notify_owner(profile, "Offerte niet gelogd",
+        engine.alert(conn, sender, profile, "Offerte niet gelogd",
                             f"Ik vond geen klantadres in de mail '{msg.get('Subject', '')}'.")
         return {"status": "rejected", "reason": "no customer address"}
 
@@ -107,7 +107,7 @@ def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
         "reference": ex.reference, "value": ex.value_eur, "description": ex.description,
         "sent_at": sent_at, "channel": "email",
     })
-    sender.notify_owner(profile, f"Offerte gelogd: {name}",
+    engine.alert(conn, sender, profile, f"Offerte gelogd: {name}",
                         f"{ex.description} | EUR {ex.value_eur:,.0f} | ref {ex.reference or '-'}\n"
                         "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail."
                         + (outcome_links(contact_id, os.environ["REPLY_DOMAIN"]) if os.environ.get("REPLY_DOMAIN") else ""))
@@ -123,7 +123,7 @@ def _customer_reply(conn, brain, sender, contact_id, msg, from_addr) -> dict:
     if (contact["email"] or "").lower() != from_addr:
         # Different sender (forward, spoofing, colleague): let a human decide.
         profile = engine.load_client(conn, contact["client_id"])
-        sender.notify_owner(profile, f"Reactie van onbekend adres over {contact['name']}",
+        engine.alert(conn, sender, profile, f"Reactie van onbekend adres over {contact['name']}",
                             f"Van: {from_addr}\n\n{body}")
         return {"status": "forwarded_to_owner", "contact_id": contact_id}
     engine.handle_inbound(conn, brain, sender, contact_id, body)
@@ -141,7 +141,7 @@ def _owner_outcome(conn, sender, outcome, contact_id, from_addr) -> dict:
         return {"status": "rejected", "reason": "sender not allowed"}
     engine.mark_outcome(conn, contact_id, outcome)
     word = "gewonnen" if outcome == "won" else "verloren"
-    sender.notify_owner(profile, f"Genoteerd: {contact['name']} = {word}", "Opvolging voor deze klant is gestopt.")
+    engine.alert(conn, sender, profile, f"Genoteerd: {contact['name']} = {word}", "Opvolging voor deze klant is gestopt.")
     return {"status": f"marked_{outcome}", "contact_id": contact_id}
 
 

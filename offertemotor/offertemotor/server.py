@@ -21,12 +21,13 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import db, demo, engine, inbound, report
+from . import admin, db, demo, engine, inbound, report
 
 _lock = threading.Lock()   # SQLite + simple handlers: serialise writes
 
 
-def make_handler(db_path: str, brain, sender):
+def make_handler(db_path: str, brain, sender, info: dict | None = None):
+    info = info or {"live": False, "claude": False}
     limiter = demo.RateLimiter()
 
     class Handler(BaseHTTPRequestHandler):
@@ -45,8 +46,18 @@ def make_handler(db_path: str, brain, sender):
         def _authorised(self, conn, client_id: str) -> bool:
             return engine.check_token(conn, client_id, self.headers.get("X-Api-Token", ""))
 
+        def _admin(self, method: str):
+            with _lock:
+                admin.handle(self, method, db.connect(db_path), brain, sender, info)
+
         def do_GET(self):
             parts = self._route()
+            if parts == [""]:
+                self.send_response(302); self.send_header("Location", "/admin")
+                self.send_header("Content-Length", "0"); self.end_headers()
+                return
+            if parts[0] == "admin":
+                return self._admin("GET")
             if parts == ["health"]:
                 return self._reply(200, {"ok": True})
             if len(parts) == 2 and parts[0] == "demo" and demo.enabled() and demo.is_demo_client(parts[1]):
@@ -70,6 +81,8 @@ def make_handler(db_path: str, brain, sender):
 
         def do_POST(self):
             parts = self._route()
+            if parts[0] == "admin":
+                return self._admin("POST")
             if parts == ["inbound", "email"]:
                 return self._inbound_email()
             if len(parts) == 3 and parts[0] == "demo" and parts[2] == "lead":
@@ -143,7 +156,13 @@ def make_handler(db_path: str, brain, sender):
     return Handler
 
 
-def serve(db_path: str, brain, sender, host: str = "127.0.0.1", port: int = 8080) -> None:
-    httpd = ThreadingHTTPServer((host, port), make_handler(db_path, brain, sender))
-    print(f"OfferteMotor listening on http://{host}:{port}")
+def serve(db_path: str, brain, sender, host: str = "127.0.0.1", port: int = 8080, info: dict | None = None,
+          open_browser: bool = False) -> None:
+    httpd = ThreadingHTTPServer((host, port), make_handler(db_path, brain, sender, info))
+    url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '') else host}:{port}/admin"
+    print(f"OfferteMotor is running. Dashboard: {url}")
+    print("Keep this window open. Press Ctrl+C to stop.")
+    if open_browser:
+        import webbrowser
+        threading.Timer(1.0, webbrowser.open, (url,)).start()
     httpd.serve_forever()

@@ -27,6 +27,9 @@ class ClientProfile(BaseModel):
     # Addresses allowed to log quotes by BCC (the owner's address is always allowed).
     quote_senders: list[str] = Field(default_factory=list)
 
+    def signature(self) -> str:
+        return f"{self.sender_name[:1].upper()}{self.sender_name[1:]} van {self.company}"
+
     def may_log_quotes(self, sender: str) -> bool:
         allowed = {self.owner_email.lower(), *(s.lower() for s in self.quote_senders)}
         return sender.lower() in allowed

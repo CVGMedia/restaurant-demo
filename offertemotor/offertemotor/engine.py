@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -12,7 +13,13 @@ from . import db
 from .ai import Brain, RefusedError
 from .models import ClientProfile
 
-LEAD_FOLLOWUP_DAYS = [1, 3]           # nudges when a new lead goes quiet
+LEAD_FOLLOWUP_DAYS = [1, 3]
+INTENT_NL = {  # alert subjects the contractor reads
+    "accepts_quote": "gaat akkoord met de offerte", "question": "heeft een vraag over de offerte",
+    "price_objection": "vindt de prijs te hoog", "wants_to_wait": "wil nog even wachten",
+    "chose_competitor": "koos een andere firma", "not_interested": "is niet meer geïnteresseerd",
+    "unsubscribe": "wil geen berichten meer", "other": "reageerde op de offerte",
+}           # nudges when a new lead goes quiet
 LOCAL_TZ = ZoneInfo("Europe/Brussels")
 
 
@@ -55,6 +62,31 @@ def _cadence(profile: ClientProfile, kind: str) -> list[int]:
     return LEAD_FOLLOWUP_DAYS if kind == "lead" else profile.followup_days
 
 
+def alert(conn, sender, profile: ClientProfile, subject: str, body: str, contact_id: int | None = None) -> None:
+    """Notify the contractor AND keep a copy, so the dashboard shows every alert."""
+    conn.execute("INSERT INTO alerts (client_id, contact_id, subject, body, created_at) VALUES (?,?,?,?,?)",
+                 (profile.id, contact_id, subject, body, db.now_iso()))
+    sender.notify_owner(profile, subject, body)
+
+
+_CLOSING = r"(?:met\s+)?(?:vriendelijke|beste|hartelijke)\s+groet(?:en)?|groeten"
+
+
+def finalize(profile: ClientProfile, body: str) -> str:
+    """Strip any sign-off the model wrote at the END of the message and add the standard signature.
+
+    Only trailing closings/signatures are removed, never content. The signature tells the
+    customer they are talking to a digital assistant (AI Act transparency).
+    """
+    sig = re.escape(f"{profile.sender_name} van {profile.company}")
+    tail = re.compile(rf"(?:[\s,.\-]*(?:{_CLOSING}|{sig}))+[\s,.\-]*$", re.I)
+    text = body.strip()
+    stripped = tail.sub("", text)
+    if stripped != text and stripped and stripped[-1] not in ".!?":
+        stripped += "."
+    return f"{stripped or text}\n\n{profile.signature()}"
+
+
 def _handoff(conn, sender, profile, contact, subject: str, reason: str) -> None:
     conn.execute("UPDATE contacts SET status='handoff', next_action_at=NULL WHERE id=?", (contact["id"],))
     db.add_message(conn, contact["id"], "note", f"Overgedragen aan eigenaar: {reason}")
@@ -63,11 +95,13 @@ def _handoff(conn, sender, profile, contact, subject: str, reason: str) -> None:
     if contact["kind"] == "quote" and os.environ.get("REPLY_DOMAIN"):
         from .inbound import outcome_links
         footer = outcome_links(contact["id"], os.environ["REPLY_DOMAIN"])
-    sender.notify_owner(profile, subject,
-                        f"{reason}\n\nKlant: {contact['name']} | {contact['email'] or ''} {contact['phone'] or ''}\n\n{convo}{footer}")
+    alert(conn, sender, profile, subject,
+          f"{reason}\n\nKlant: {contact['name']} | {contact['email'] or ''} {contact['phone'] or ''}\n\n{convo}{footer}",
+          contact["id"])
 
 
 def _send(conn, sender, profile, contact, body: str) -> None:
+    body = finalize(profile, body)
     sender.send(contact, profile, body)
     db.add_message(conn, contact["id"], "out", body)
     if contact["first_response_at"] is None:
@@ -116,8 +150,8 @@ def _respond_to_lead(conn, brain, sender, profile, contact_id: int) -> None:
         conn.execute("UPDATE contacts SET status='lost', next_action_at=NULL WHERE id=?", (contact_id,))
     else:
         if reply.lead_score >= 4:
-            sender.notify_owner(profile, f"Warme lead ({reply.lead_score}/5): {contact['name']}",
-                                f"{reply.job_type} | {reply.postcode} | {reply.timeline}\n{reply.reason}")
+            alert(conn, sender, profile, f"Warme lead ({reply.lead_score}/5): {contact['name']}",
+                  f"{reply.job_type} | {reply.postcode} | {reply.timeline}\n{reply.reason}", contact_id)
         conn.execute("UPDATE contacts SET followup_step=0 WHERE id=?", (contact_id,))
         _schedule(conn, contact_id, datetime.now(timezone.utc) + timedelta(days=LEAD_FOLLOWUP_DAYS[0]))
 
@@ -149,7 +183,7 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
     profile = load_client(conn, contact["client_id"])
     db.add_message(conn, contact_id, "in", body)
     if contact["status"] in ("handoff", "won", "stopped"):
-        sender.notify_owner(profile, f"Nieuw bericht van {contact['name']}", body)
+        alert(conn, sender, profile, f"Nieuw bericht van {contact['name']}", body, contact_id)
         conn.commit()
         return
     if contact["kind"] == "lead":
@@ -171,7 +205,7 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
         _send(conn, sender, profile, contact, a.message)
     if a.escalate or a.intent == "accepts_quote":
         _handoff(conn, sender, profile, db.get_contact(conn, contact_id),
-                 f"{contact['name']}: {a.intent}", a.summary)
+                 f"{contact['name']} {INTENT_NL.get(a.intent, 'reageerde')}", a.summary)
     elif db.get_contact(conn, contact_id)["status"] == "open":
         # Conversation is alive again: pause the cadence for a few days, then resume.
         _schedule(conn, contact_id, datetime.now(timezone.utc) + timedelta(days=4))
@@ -186,6 +220,40 @@ def mark_outcome(conn, contact_id: int, outcome: str) -> None:
     conn.commit()
 
 
+def send_followup(conn, brain: Brain, sender, contact, now: datetime) -> bool:
+    """Send the next follow-up for one contact and schedule the one after. Returns True if sent."""
+    profile = load_client(conn, contact["client_id"])
+    cadence = _cadence(profile, contact["kind"])
+    step = contact["followup_step"]
+    if step >= len(cadence):
+        _schedule(conn, contact["id"], None)
+        conn.commit()
+        return False
+    try:
+        fu = brain.followup(profile, db.loads(contact["details_json"]), step, db.history(conn, contact["id"]))
+    except RefusedError as e:
+        _handoff(conn, sender, profile, contact, "Opvolging vraagt manuele check", str(e))
+        conn.commit()
+        return False
+    _send(conn, sender, profile, contact, fu.message)
+    step += 1
+    conn.execute("UPDATE contacts SET followup_step=? WHERE id=?", (step, contact["id"]))
+    if step < len(cadence):
+        _schedule(conn, contact["id"], now + timedelta(days=cadence[step] - cadence[step - 1]))
+    else:
+        _schedule(conn, contact["id"], None)
+    conn.commit()
+    return True
+
+
+def send_next_followup_now(conn, brain: Brain, sender, contact_id: int) -> bool:
+    """Dashboard / test button: send the next follow-up immediately, ignoring the schedule and sending hours."""
+    contact = db.get_contact(conn, contact_id)
+    if contact["status"] != "open":
+        return False
+    return send_followup(conn, brain, sender, contact, datetime.now(timezone.utc))
+
+
 def tick(conn, brain: Brain, sender, now: datetime | None = None) -> int:
     """Send every follow-up that is due. Run from cron every 15 minutes. Returns messages sent."""
     now = now or datetime.now(timezone.utc)
@@ -196,27 +264,4 @@ def tick(conn, brain: Brain, sender, now: datetime | None = None) -> int:
         "WHERE c.status='open' AND k.active=1 AND c.next_action_at IS NOT NULL AND c.next_action_at <= ?",
         (now.isoformat(timespec="seconds"),),
     ).fetchall()
-    sent = 0
-    for contact in due:
-        profile = load_client(conn, contact["client_id"])
-        cadence = _cadence(profile, contact["kind"])
-        step = contact["followup_step"]
-        if step >= len(cadence):
-            _schedule(conn, contact["id"], None)
-            continue
-        try:
-            fu = brain.followup(profile, db.loads(contact["details_json"]), step, db.history(conn, contact["id"]))
-        except RefusedError as e:
-            _handoff(conn, sender, profile, contact, "Opvolging vraagt manuele check", str(e))
-            continue
-        _send(conn, sender, profile, contact, fu.message)
-        sent += 1
-        step += 1
-        conn.execute("UPDATE contacts SET followup_step=? WHERE id=?", (step, contact["id"]))
-        if step < len(cadence):
-            gap = cadence[step] - cadence[step - 1]
-            _schedule(conn, contact["id"], now + timedelta(days=gap))
-        else:
-            _schedule(conn, contact["id"], None)
-        conn.commit()
-    return sent
+    return sum(send_followup(conn, brain, sender, contact, now) for contact in due)
