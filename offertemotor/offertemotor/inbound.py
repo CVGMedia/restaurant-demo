@@ -9,6 +9,7 @@ never appear in the message headers.
 """
 from __future__ import annotations
 
+import html
 import os
 import re
 from email import policy
@@ -48,7 +49,9 @@ def _body_text(msg: EmailMessage) -> str:
     text = part.get_content()
     if part.get_content_type() == "text/html":
         text = re.sub(r"<(br|/p|/div)[^>]*>", "\n", text, flags=re.I)
+        text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", "", text)
         text = re.sub(r"<[^>]+>", "", text)
+        text = html.unescape(text).replace("\xa0", " ")
     return text
 
 
@@ -80,13 +83,32 @@ def handle_raw_email(conn, brain, sender, raw: bytes, envelope_to: str) -> dict:
     from_addr = parseaddr(str(msg.get("From", "")))[1].lower()
     envelope_to = envelope_to.strip().lower()
 
-    if m := _QUOTE_RE.match(envelope_to):
-        return _log_quote(conn, brain, sender, m.group(1), msg, from_addr)
-    if m := _OUTCOME_RE.match(envelope_to):
-        return _owner_outcome(conn, sender, m.group(1).lower(), int(m.group(2)), from_addr)
-    if m := _REPLY_RE.match(envelope_to):
-        return _customer_reply(conn, brain, sender, int(m.group(1)), msg, from_addr)
-    return {"status": "ignored", "reason": "unknown recipient"}
+    try:
+        if m := _QUOTE_RE.match(envelope_to):
+            result = _log_quote(conn, brain, sender, m.group(1), msg, from_addr)
+        elif m := _OUTCOME_RE.match(envelope_to):
+            result = _owner_outcome(conn, sender, m.group(1).lower(), int(m.group(2)), from_addr)
+        elif m := _REPLY_RE.match(envelope_to):
+            result = _customer_reply(conn, brain, sender, int(m.group(1)), msg, from_addr)
+        else:
+            result = {"status": "ignored", "reason": "unknown recipient"}
+    except KeyError as ex:
+        # Unknown or paused client/contact: accept the mail (no endless retries), do nothing.
+        conn.rollback()
+        return {"status": "ignored", "reason": f"not found or inactive: {ex}"}
+    conn.commit()           # alerts written after the engine's own commits must be saved too
+    return result
+
+
+def sender_verification_failed(msg: EmailMessage) -> bool:
+    """True when the receiving mail server reports that the From address did not pass SPF/DKIM/DMARC.
+
+    The From header can be forged; we never log quotes (and so never email customers) on a forged sender.
+    No Authentication-Results header at all = cannot tell = allowed (see docs/SETUP.md).
+    """
+    results = " ".join(str(h) for h in msg.get_all("Authentication-Results", [])).lower()
+    return bool(re.search(r"\bdmarc=fail\b", results)) or (
+        bool(re.search(r"\bspf=(fail|softfail)\b", results)) and not re.search(r"\bdkim=pass\b", results))
 
 
 def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
@@ -97,16 +119,26 @@ def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
     if not profile.may_log_quotes(from_addr):
         # Anyone can send mail to this address: never message strangers based on it.
         return {"status": "rejected", "reason": "sender not allowed to log quotes"}
+    if sender_verification_failed(msg):
+        return {"status": "rejected", "reason": "sender address failed verification (possible forgery)"}
 
     # The customer is whoever the contractor wrote to (To/Cc), excluding our own addresses.
     recipients = [a.lower() for _, a in getaddresses(msg.get_all("To", []) + msg.get_all("Cc", [])) if a]
     customers = [a for a in recipients if not _QUOTE_RE.match(a) and not profile.may_log_quotes(a)]
     if not customers:
         engine.alert(conn, sender, profile, "Offerte niet gelogd",
-                            f"Ik vond geen klantadres in de mail '{msg.get('Subject', '')}'.")
+                     f"Ik vond geen klantadres in de mail '{msg.get('Subject', '')}'. "
+                     "Zet de klant in 'Aan' en offerte+…@ in BCC.")
         return {"status": "rejected", "reason": "no customer address"}
 
-    ex = brain.extract_quote(profile, str(msg.get("Subject", "")), _body_text(msg), _pdfs(msg))
+    try:
+        ex = brain.extract_quote(profile, str(msg.get("Subject", "")), _body_text(msg), _pdfs(msg))
+    except Exception as e:  # AI unavailable: tell the owner instead of silently dropping the quote
+        print(f"[ai-error] extract_quote: {type(e).__name__}: {e}", flush=True)
+        engine.alert(conn, sender, profile, "Offerte niet automatisch gelogd",
+                     f"De offerte '{msg.get('Subject', '')}' aan {customers[0]} kon nu niet gelezen worden "
+                     "(technische storing). Stuur ze later opnieuw in BCC.")
+        return {"status": "error", "reason": "could not read quote"}
     if not ex.is_quote:
         return {"status": "ignored", "reason": "not a quote"}
     try:
@@ -120,9 +152,10 @@ def _log_quote(conn, brain, sender, client_id, msg, from_addr) -> dict:
         "sent_at": sent_at, "channel": "email",
     })
     engine.alert(conn, sender, profile, f"Offerte gelogd: {name}",
-                        f"{ex.description} | EUR {ex.value_eur:,.0f} | ref {ex.reference or '-'}\n"
-                        "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail."
-                        + (outcome_links(contact_id, os.environ["REPLY_DOMAIN"]) if os.environ.get("REPLY_DOMAIN") else ""))
+                 f"{ex.description} | {engine.eur(ex.value_eur)} | ref {ex.reference or '-'}\n"
+                 "Opvolging start automatisch. Klopt er iets niet? Antwoord op deze mail."
+                 + (outcome_links(contact_id, os.environ["REPLY_DOMAIN"]) if os.environ.get("REPLY_DOMAIN") else ""),
+                 contact_id)
     return {"status": "quote_logged", "contact_id": contact_id}
 
 
@@ -163,7 +196,8 @@ def _owner_outcome(conn, sender, outcome, contact_id, from_addr) -> dict:
         return {"status": "rejected", "reason": "sender not allowed"}
     engine.mark_outcome(conn, contact_id, outcome)
     word = "gewonnen" if outcome == "won" else "verloren"
-    engine.alert(conn, sender, profile, f"Genoteerd: {contact['name']} = {word}", "Opvolging voor deze klant is gestopt.")
+    engine.alert(conn, sender, profile, f"Genoteerd: {contact['name']} = {word}",
+                 "Opvolging voor deze klant is gestopt.", contact_id)
     return {"status": f"marked_{outcome}", "contact_id": contact_id}
 
 

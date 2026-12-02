@@ -63,7 +63,8 @@ class ClaudeBrain:
     def __init__(self, client=None, effort: str = "low"):
         import anthropic  # imported lazily so tests run without the SDK
 
-        self._client = client or anthropic.Anthropic()
+        # 60 s per attempt: a slow API call must not freeze the server (callers handle the error).
+        self._client = client or anthropic.Anthropic(timeout=60.0, max_retries=2)
         self._effort = effort
 
     def _ask(self, profile: ClientProfile, task, schema: type[T]) -> T:

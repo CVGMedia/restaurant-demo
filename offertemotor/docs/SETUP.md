@@ -19,6 +19,9 @@ python -m unittest discover -s tests        # all tests must pass
    - `SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM`: transactional email from your
      *main* domain (not the cold-email domains)
    - `REPLY_DOMAIN`: domain whose inbound mail is forwarded to the reply webhook (step 4)
+   - `ADMIN_PASSWORD`: password for the dashboard at `https://app.<yourdomain>/admin`. Required on a
+     server; without it the dashboard refuses every request that comes through Caddy.
+   - `INBOUND_SECRET`, `PUBLIC_URL`, `DEMO_ENABLED`: see `deploy/offertemotor.env.example`
 4. Run `python -m offertemotor serve --live --port 8080` as a systemd service, with Caddy proxying
    `https://app.<yourdomain>` → `localhost:8080`.
 5. Cron, every 15 minutes: `python -m offertemotor tick --live`.
@@ -66,11 +69,10 @@ follow-ups on email. The WhatsApp sender code is written against the Cloud API b
 Meta yet**. Test with your own number first.
 
 ## Status of the code
-- Tested: lead handling, quote cadence, quiet hours, reply handling, handoffs, refusals, reports, webhook
-  auth, and the exact Claude request (validated against the real SDK with a local stub).
-- Also tested: BCC quote parsing (incl. PDF request shape), reply stripping, sender checks, outcome links,
-  profile drafting, monthly report sending.
-- **Not yet run against the live services:** the Claude API (no key was available while building), SMTP,
-  WhatsApp and the Cloudflare Email Worker.
-  Your first live step: set the key, run `serve` (without `--live`, so messages are printed rather than sent) and
-  post a test lead with curl.
+- Tested automatically (`python -m unittest discover -s tests`): lead handling, quote cadence, sending
+  hours and time zones, replies, stop requests, handoffs, AI refusals and AI outages (a lead or reply is never
+  lost), BCC quote parsing and forged-sender rejection, outcome links, reports, dashboard, demo page, webhook
+  auth, website build.
+- Run for real: the Claude API (local test round, December 2026).
+- **Not yet run against the live services:** SMTP sending, WhatsApp and the Cloudflare Email Worker.
+  Test them with your own address and number first.

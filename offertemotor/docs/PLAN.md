@@ -72,7 +72,7 @@ onboarding, then paid ads to contractors.
 ## 30-week roadmap with checkpoints
 
 **Weeks 1–2 (Dec 1–14): set up**
-- Register the name, check that the domain and trademark are free (OfferteMotor is a working name). Register as self-employed / sole-trader side business and for VAT if needed (docs/LEGAL.md).
+- ✅ Domain offertemotor.com bought (Combell); website live via Netlify. Still check the name on boip.int. Register as self-employed / sole-trader side business and for VAT if needed (docs/LEGAL.md).
 - Deploy the app (docs/SETUP.md). Run `python -m offertemotor demo` and the tests.
 - Buy sending domains, start the 2–3 week mailbox warm-up **now**. This is on the critical path.
 - Build the first list: 500 contractors in Antwerp/Limburg plus North Brabant (examples/prospects.csv format).

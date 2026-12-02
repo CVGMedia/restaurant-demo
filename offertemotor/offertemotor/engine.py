@@ -13,13 +13,13 @@ from . import db
 from .ai import Brain, RefusedError
 from .models import ClientProfile
 
-LEAD_FOLLOWUP_DAYS = [1, 3]
+LEAD_FOLLOWUP_DAYS = [1, 3]           # nudges when a new lead goes quiet
 INTENT_NL = {  # alert subjects the contractor reads
     "accepts_quote": "gaat akkoord met de offerte", "question": "heeft een vraag over de offerte",
     "price_objection": "vindt de prijs te hoog", "wants_to_wait": "wil nog even wachten",
     "chose_competitor": "koos een andere firma", "not_interested": "is niet meer geïnteresseerd",
     "unsubscribe": "wil geen berichten meer", "other": "reageerde op de offerte",
-}           # nudges when a new lead goes quiet
+}
 LOCAL_TZ = ZoneInfo("Europe/Brussels")
 
 
@@ -50,12 +50,57 @@ def check_token(conn: sqlite3.Connection, client_id: str, token: str) -> bool:
 # ---------- helpers ----------
 
 def _parse(ts: str) -> datetime:
-    return datetime.fromisoformat(ts)
+    d = datetime.fromisoformat(ts)
+    return d if d.tzinfo else d.replace(tzinfo=LOCAL_TZ)
 
 
 def _schedule(conn, contact_id: int, when: datetime | None) -> None:
+    # Always store UTC, so timestamps compare correctly (also as text in SQL).
     conn.execute("UPDATE contacts SET next_action_at=? WHERE id=?",
-                 (when.isoformat(timespec="seconds") if when else None, contact_id))
+                 (when.astimezone(timezone.utc).isoformat(timespec="seconds") if when else None, contact_id))
+
+
+def due_contacts(conn, now: datetime) -> list:
+    """Open contacts of active clients whose next follow-up is due at `now`.
+
+    Compared as real datetimes (not text), so older rows stored with another UTC offset are handled too.
+    """
+    rows = conn.execute(
+        "SELECT c.* FROM contacts c JOIN clients k ON k.id=c.client_id "
+        "WHERE c.status='open' AND k.active=1 AND c.next_action_at IS NOT NULL").fetchall()
+    return [r for r in rows if _parse(r["next_action_at"]) <= now]
+
+
+_STOP_PHRASES = re.compile(
+    r"geen (berichten|mails?|e-?mails?|opvolging|contact) meer|niet meer (contacteren|mailen|sturen)"
+    r"|uit(te)?schrijven|uit te schrijven|schrijf (me|mij) uit|afmelden|af te melden|meld (me|mij) af"
+    r"|unsubscribe|laat (me|mij) met rust", re.I)
+
+
+def wants_stop(text: str) -> bool:
+    """Deterministic opt-out check, so a 'stop' never depends on the AI understanding it."""
+    t = text.strip()
+    if _STOP_PHRASES.search(t):
+        return True
+    words = re.findall(r"\w+", t.lower())
+    return "stop" in words and len(words) <= 8
+
+
+def parse_amount(value) -> float:
+    """Euro amounts as people write them: 14800, '14.800', '14.800,50', '€ 14 800', '14800.5'."""
+    if value is None or value == "":
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    s = re.sub(r"[€\s]|eur(o)?", "", str(value), flags=re.I)
+    if "," in s and "." in s:                       # 14.800,50
+        s = s.replace(".", "").replace(",", ".")
+    elif "," in s:                                  # 14800,50 or 14,800
+        head, _, tail = s.rpartition(",")
+        s = s.replace(",", "") if len(tail) == 3 else head.replace(",", "") + "." + tail
+    elif s.count(".") > 1 or (s.count(".") == 1 and len(s.rpartition(".")[2]) == 3):
+        s = s.replace(".", "")                      # 14.800 or 1.234.567
+    return float(s)
 
 
 def _cadence(profile: ClientProfile, kind: str) -> list[int]:
@@ -155,6 +200,7 @@ def handle_new_lead(conn, brain: Brain, sender, client_id: str, lead: dict) -> i
     )
     contact_id = cur.lastrowid
     db.add_message(conn, contact_id, "in", lead.get("message") or "(formulier zonder bericht)")
+    conn.commit()           # saved before the AI runs: an AI or network error can never lose a lead
     _respond_to_lead(conn, brain, sender, profile, contact_id)
     conn.commit()
     return contact_id
@@ -162,10 +208,16 @@ def handle_new_lead(conn, brain: Brain, sender, client_id: str, lead: dict) -> i
 
 def _respond_to_lead(conn, brain, sender, profile, contact_id: int) -> None:
     contact = db.get_contact(conn, contact_id)
+    previous_score = db.loads(contact["qualification_json"]).get("lead_score", 0)
     try:
         reply = brain.lead_reply(profile, db.loads(contact["details_json"]), db.history(conn, contact_id))
     except RefusedError as e:
         _handoff(conn, sender, profile, contact, "Aanvraag vraagt manuele opvolging", str(e))
+        return
+    except Exception as e:  # API down, timeout, rate limit...: the owner answers this one himself
+        _log_ai_error("lead_reply", contact_id, e)
+        _handoff(conn, sender, profile, contact, "Nieuwe aanvraag: graag zelf beantwoorden",
+                 "De digitale assistent kon deze aanvraag nu niet beantwoorden (technische storing).")
         return
     conn.execute("UPDATE contacts SET qualification_json=? WHERE id=?",
                  (reply.model_dump_json(exclude={"message"}), contact_id))
@@ -177,7 +229,7 @@ def _respond_to_lead(conn, brain, sender, profile, contact_id: int) -> None:
         # Not a lost sale: this customer is outside what the contractor does. Kept apart from 'lost'.
         conn.execute("UPDATE contacts SET status='unfit', next_action_at=NULL WHERE id=?", (contact_id,))
     else:
-        if reply.lead_score >= 4:
+        if reply.lead_score >= 4 and previous_score < 4:     # alert once, when the lead turns warm
             alert(conn, sender, profile, f"Warme lead ({reply.lead_score}/5): {contact['name']}",
                   f"{reply.job_type} | {reply.postcode} | {reply.timeline}\n{reply.reason}", contact_id)
         conn.execute("UPDATE contacts SET followup_step=0 WHERE id=?", (contact_id,))
@@ -188,18 +240,17 @@ def register_quote(conn, client_id: str, quote: dict) -> int:
     """The contractor sent a quote. We take over the follow-up until the customer answers."""
     profile = load_client(conn, client_id)
     sent_at = _parse(quote["sent_at"]) if quote.get("sent_at") else datetime.now(timezone.utc)
-    if sent_at.tzinfo is None:
-        sent_at = sent_at.replace(tzinfo=LOCAL_TZ)
+    value = parse_amount(quote.get("value"))
     channel = quote.get("channel") or "email"
     cur = conn.execute(
         "INSERT INTO contacts (client_id, kind, name, email, phone, channel, details_json, quote_value, created_at) "
         "VALUES (?,?,?,?,?,?,?,?,?)",
         (client_id, "quote", quote.get("name"), quote.get("email"), quote.get("phone"), channel,
-         json.dumps(quote, ensure_ascii=False), float(quote.get("value") or 0), db.now_iso()),
+         json.dumps(quote, ensure_ascii=False), value, db.now_iso()),
     )
     contact_id = cur.lastrowid
     db.add_message(conn, contact_id, "note",
-                   f"Offerte {quote.get('reference', '')} verstuurd: {quote.get('description', '')} ({eur(quote.get('value'))})")
+                   f"Offerte {quote.get('reference', '')} verstuurd: {quote.get('description', '')} ({eur(value)})")
     _schedule(conn, contact_id, sent_at + timedelta(days=profile.followup_days[0]))
     conn.commit()
     return contact_id
@@ -210,8 +261,12 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
     contact = db.get_contact(conn, contact_id)
     profile = load_client(conn, contact["client_id"])
     db.add_message(conn, contact_id, "in", body)
-    if contact["status"] in ("handoff", "won", "stopped"):
+    if contact["status"] in ("handoff", "won", "stopped") or (contact["kind"] == "quote" and contact["status"] == "lost"):
         alert(conn, sender, profile, f"Nieuw bericht van {contact['name']}", body, contact_id)
+        conn.commit()
+        return
+    if wants_stop(body):
+        _stop(conn, sender, profile, contact, body)
         conn.commit()
         return
     if contact["kind"] == "lead":
@@ -219,21 +274,26 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
         conn.commit()
         return
 
+    conn.commit()           # the customer's message is saved whatever happens next
     try:
         a = brain.analyze_inbound(profile, db.loads(contact["details_json"]), db.history(conn, contact_id))
     except RefusedError as e:
         _handoff(conn, sender, profile, contact, "Antwoord op offerte", str(e))
         conn.commit()
         return
+    except Exception as e:
+        _log_ai_error("analyze_inbound", contact_id, e)
+        _handoff(conn, sender, profile, contact, f"{contact['name']} antwoordde: graag zelf reageren",
+                 "De digitale assistent kon dit antwoord nu niet verwerken (technische storing).")
+        conn.commit()
+        return
     if a.intent == "unsubscribe":
-        conn.execute("UPDATE contacts SET status='stopped', next_action_at=NULL WHERE id=?", (contact_id,))
-        alert(conn, sender, profile, f"{contact['name']} wil geen berichten meer",
-              "De klant vroeg om te stoppen. Er worden geen opvolgberichten meer verstuurd.\n"
-              "Wilt u de offerte nog redden? Bel de klant dan zelf.\n\n"
-              f"Laatste bericht van de klant:\n{db.history(conn, contact_id)[-1]['body']}", contact_id)
-    elif a.intent == "chose_competitor" or a.intent == "not_interested":
+        _stop(conn, sender, profile, contact, body)
+        conn.commit()
+        return
+    if a.intent == "chose_competitor" or a.intent == "not_interested":
         conn.execute("UPDATE contacts SET status='lost', next_action_at=NULL WHERE id=?", (contact_id,))
-    if a.message.strip() and a.intent != "unsubscribe":
+    if a.message.strip():
         _send(conn, sender, profile, contact, a.message)
     if a.escalate or a.intent == "accepts_quote":
         _handoff(conn, sender, profile, db.get_contact(conn, contact_id),
@@ -242,6 +302,19 @@ def handle_inbound(conn, brain: Brain, sender, contact_id: int, body: str) -> No
         # Conversation is alive again: pause the cadence for a few days, then resume.
         _schedule(conn, contact_id, datetime.now(timezone.utc) + timedelta(days=4))
     conn.commit()
+
+
+def _stop(conn, sender, profile, contact, body: str) -> None:
+    """Customer asked to stop: no reply, no more follow-ups, tell the owner."""
+    conn.execute("UPDATE contacts SET status='stopped', next_action_at=NULL WHERE id=?", (contact["id"],))
+    what = "de offerte" if contact["kind"] == "quote" else "de aanvraag"
+    alert(conn, sender, profile, f"{contact['name']} wil geen berichten meer",
+          "De klant vroeg om te stoppen. Er worden geen berichten meer verstuurd.\n"
+          f"Wilt u {what} nog redden? Bel de klant dan zelf.\n\nLaatste bericht van de klant:\n{body}", contact["id"])
+
+
+def _log_ai_error(where: str, contact_id: int, error: Exception) -> None:
+    print(f"[ai-error] {where} contact={contact_id}: {type(error).__name__}: {error}", flush=True)
 
 
 def mark_outcome(conn, contact_id: int, outcome: str) -> None:
@@ -267,6 +340,9 @@ def send_followup(conn, brain: Brain, sender, contact, now: datetime) -> bool:
         _handoff(conn, sender, profile, contact, "Opvolging vraagt manuele check", str(e))
         conn.commit()
         return False
+    except Exception as e:  # temporary problem: keep the schedule, the next run tries again
+        _log_ai_error("followup", contact["id"], e)
+        return False
     _send(conn, sender, profile, contact, fu.message)
     step += 1
     conn.execute("UPDATE contacts SET followup_step=? WHERE id=?", (step, contact["id"]))
@@ -291,9 +367,4 @@ def tick(conn, brain: Brain, sender, now: datetime | None = None) -> int:
     now = now or datetime.now(timezone.utc)
     if not within_sending_hours(now):
         return 0
-    due = conn.execute(
-        "SELECT c.* FROM contacts c JOIN clients k ON k.id=c.client_id "
-        "WHERE c.status='open' AND k.active=1 AND c.next_action_at IS NOT NULL AND c.next_action_at <= ?",
-        (now.isoformat(timespec="seconds"),),
-    ).fetchall()
-    return sum(send_followup(conn, brain, sender, contact, now) for contact in due)
+    return sum(send_followup(conn, brain, sender, contact, now) for contact in due_contacts(conn, now))

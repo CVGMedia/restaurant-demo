@@ -23,6 +23,7 @@ from .ai import ClaudeBrain, FakeBrain
 from .channels import ConsoleSender, LiveSender
 from .models import ClientProfile
 
+
 def load_env_file(path: str = ".env") -> None:
     """Read KEY=VALUE lines from .env (if present) without overriding variables that are already set."""
     if not os.path.exists(path):
@@ -127,11 +128,16 @@ def main() -> None:
         print(f"Client added. API token (store it in the client's form integration): {token}")
     elif args.cmd in ("serve", "app"):
         from .server import serve
+        if getattr(args, "live", False) and (getattr(args, "fake", False) or not has_claude_key()):
+            raise SystemExit("Live mode needs a Claude API key (ANTHROPIC_API_KEY in .env). "
+                             "Without it real customers would get placeholder texts. Not started.")
         brain = _brain(args)
         info = {"live": bool(getattr(args, "live", False)), "claude": isinstance(brain, ClaudeBrain)}
         host = getattr(args, "host", "127.0.0.1")
         serve(DB_PATH, brain, _sender(args), host, args.port, info, open_browser=args.cmd == "app")
     elif args.cmd == "tick":
+        if args.live and (args.fake or not has_claude_key()):
+            raise SystemExit("Live follow-ups need a Claude API key (ANTHROPIC_API_KEY). Nothing sent.")
         print(f"sent {engine.tick(conn, _brain(args), _sender(args))} follow-ups")
     elif args.cmd == "report":
         print(report.render_text(report.build(conn, args.client_id, args.days)))

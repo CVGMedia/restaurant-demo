@@ -18,12 +18,15 @@ import json
 import os
 import secrets
 import threading
+import traceback
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from . import admin, db, demo, engine, inbound, report
 
 _lock = threading.Lock()   # SQLite + simple handlers: serialise writes
+MAX_JSON = 1_000_000       # bytes; webhook payloads are small
 
 
 def make_handler(db_path: str, brain, sender, info: dict | None = None):
@@ -47,8 +50,14 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
             return engine.check_token(conn, client_id, self.headers.get("X-Api-Token", ""))
 
         def _admin(self, method: str):
-            with _lock:
-                admin.handle(self, method, db.connect(db_path), brain, sender, info)
+            with _lock, closing(db.connect(db_path)) as conn:
+                admin.handle(self, method, conn, brain, sender, info)
+
+        def _read_json(self, limit: int = MAX_JSON):
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            if length > limit:
+                raise ValueError("payload too large")
+            return json.loads(self.rfile.read(length) or b"{}")
 
         def do_GET(self):
             parts = self._route()
@@ -62,7 +71,8 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                 return self._reply(200, {"ok": True})
             if len(parts) == 2 and parts[0] == "demo" and demo.enabled() and demo.is_demo_client(parts[1]):
                 try:
-                    company = engine.load_client(db.connect(db_path), parts[1]).company
+                    with closing(db.connect(db_path)) as conn:
+                        company = engine.load_client(conn, parts[1]).company
                 except KeyError:
                     return self._reply(404, {"error": "not found"})
                 data = demo.page(company).encode()
@@ -72,11 +82,14 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                 self.end_headers()
                 return self.wfile.write(data)
             if len(parts) == 2 and parts[0] == "report":
-                conn = db.connect(db_path)
-                if not self._authorised(conn, parts[1]):
-                    return self._reply(401, {"error": "unauthorised"})
-                days = int(parse_qs(urlparse(self.path).query).get("days", ["30"])[0])
-                return self._reply(200, report.build(conn, parts[1], days))
+                with closing(db.connect(db_path)) as conn:
+                    if not self._authorised(conn, parts[1]):
+                        return self._reply(401, {"error": "unauthorised"})
+                    try:
+                        days = max(1, min(int(parse_qs(urlparse(self.path).query).get("days", ["30"])[0]), 3660))
+                        return self._reply(200, report.build(conn, parts[1], days))
+                    except (ValueError, KeyError) as e:
+                        return self._reply(400, {"error": str(e)})
             self._reply(404, {"error": "not found"})
 
         def do_POST(self):
@@ -91,12 +104,12 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                 return self._reply(404, {"error": "not found"})
             kind, client_id = parts[1], parts[2]
             try:
-                length = int(self.headers.get("Content-Length", "0"))
-                body = json.loads(self.rfile.read(length) or b"{}")
-            except (ValueError, json.JSONDecodeError):
-                return self._reply(400, {"error": "invalid json"})
-            with _lock:
-                conn = db.connect(db_path)
+                body = self._read_json()
+                if not isinstance(body, dict):
+                    raise ValueError("expected a JSON object")
+            except (ValueError, json.JSONDecodeError) as e:
+                return self._reply(400, {"error": f"invalid json: {e}"})
+            with _lock, closing(db.connect(db_path)) as conn:
                 if not self._authorised(conn, client_id):
                     return self._reply(401, {"error": "unauthorised"})
                 try:
@@ -114,8 +127,11 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                             engine.mark_outcome(conn, cid, body["outcome"])
                     else:
                         return self._reply(404, {"error": "unknown webhook"})
-                except (KeyError, ValueError) as e:
+                except (KeyError, ValueError, TypeError) as e:
                     return self._reply(400, {"error": str(e)})
+                except Exception as e:  # e.g. mail server down: the lead itself is already saved
+                    traceback.print_exc()
+                    return self._reply(500, {"error": f"{type(e).__name__}: {e}"})
             self._reply(200, {"ok": True, "contact_id": cid})
 
         def _demo_lead(self, client_id: str):
@@ -126,28 +142,34 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
             if not limiter.allow(ip):
                 return self._reply(429, {"error": "te veel aanvragen, probeer later opnieuw"})
             try:
-                length = min(int(self.headers.get("Content-Length", "0")), 20_000)
-                form = json.loads(self.rfile.read(length) or b"{}")
+                form = self._read_json(20_000)
+                if not isinstance(form, dict):
+                    raise ValueError("expected a JSON object")
             except (ValueError, json.JSONDecodeError):
                 return self._reply(400, {"error": "invalid json"})
-            with _lock:
-                conn = db.connect(db_path)
+            with _lock, closing(db.connect(db_path)) as conn:
                 try:
                     return self._reply(200, demo.run(conn, brain, client_id, form))
                 except KeyError:
                     return self._reply(404, {"error": "not found"})
+                except Exception as e:
+                    traceback.print_exc()
+                    return self._reply(500, {"error": f"{type(e).__name__}"})
 
         def _inbound_email(self):
             secret = os.environ.get("INBOUND_SECRET", "")
             if not secret or not secrets.compare_digest(self.headers.get("X-Inbound-Secret", ""), secret):
                 return self._reply(401, {"error": "unauthorised"})
-            length = int(self.headers.get("Content-Length", "0"))
+            length = int(self.headers.get("Content-Length", "0") or 0)
             if length > 25_000_000:
                 return self._reply(413, {"error": "too large"})
             raw = self.rfile.read(length)
-            with _lock:
-                conn = db.connect(db_path)
-                result = inbound.handle_raw_email(conn, brain, sender, raw, self.headers.get("X-Envelope-To", ""))
+            with _lock, closing(db.connect(db_path)) as conn:
+                try:
+                    result = inbound.handle_raw_email(conn, brain, sender, raw, self.headers.get("X-Envelope-To", ""))
+                except Exception as e:  # 500 makes the email worker retry later
+                    traceback.print_exc()
+                    return self._reply(500, {"error": f"{type(e).__name__}"})
             self._reply(200, result)
 
         def log_message(self, fmt, *args):  # quieter logs

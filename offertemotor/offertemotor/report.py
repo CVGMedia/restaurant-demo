@@ -59,4 +59,5 @@ def send_all(conn, sender, days: int = 30) -> int:
         engine.alert(conn, sender, profile, f"Uw maandrapport: EUR {r['revenue_won_after_followup_eur']:,.0f} "
                                      "getekend na opvolging", render_text(r))
         sent += 1
+    conn.commit()
     return sent

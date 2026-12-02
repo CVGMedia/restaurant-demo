@@ -10,6 +10,7 @@
 
 The build stops if a value is still empty, so the live site never shows [[PLACEHOLDERS]].
 """
+import html
 import json
 import re
 import shutil
@@ -22,11 +23,29 @@ COPY = ["styles.css", "favicon.svg", "robots.txt", "sitemap.xml", "netlify.toml"
 PAGES = ["index.html", "privacy.html", "bedankt.html"]
 
 
+def check_formats(d: dict) -> list[str]:
+    problems = []
+    if "@" not in d.get("EMAIL", "") or " " in d.get("EMAIL", "").strip():
+        problems.append("EMAIL must be one email address, e.g. naam@domein.be")
+    if not re.fullmatch(r"\+\d{8,15}", d.get("TELEFOON_LINK", "").strip()):
+        problems.append('TELEFOON_LINK: + and digits only, no spaces, e.g. "+32470123456"')
+    if not re.fullmatch(r"\d{8,15}", d.get("WHATSAPP_NUMMER", "").strip()):
+        problems.append('WHATSAPP_NUMMER: digits only, no + and no spaces, e.g. "32470123456"')
+    return problems
+
+
 def main() -> None:
-    details = json.loads((HERE / "details.json").read_text(encoding="utf-8"))
+    try:
+        # utf-8-sig: Notepad sometimes saves with an invisible BOM marker at the start
+        details = json.loads((HERE / "details.json").read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as e:
+        sys.exit(f"details.json is not valid (line {e.lineno}): check the quotes and commas. {e.msg}")
     missing = [k for k, v in details.items() if not str(v).strip()]
     if missing:
         sys.exit("Fill these in details.json first: " + ", ".join(missing))
+    problems = check_formats(details)
+    if problems:
+        sys.exit("Please fix in details.json:\n- " + "\n- ".join(problems))
     if DIST.exists():
         shutil.rmtree(DIST)
     DIST.mkdir()
@@ -39,7 +58,7 @@ def main() -> None:
     for page in PAGES:
         text = (HERE / page).read_text(encoding="utf-8")
         for key, value in details.items():
-            text = text.replace(f"[[{key}]]", str(value).strip())
+            text = text.replace(f"[[{key}]]", html.escape(str(value).strip()))
         left = sorted(set(re.findall(r"\[\[[A-Z_]+\]\]", text)))
         if left:
             sys.exit(f"{page} still has unknown placeholders: {', '.join(left)}")

@@ -167,13 +167,13 @@ def page_overview(conn, info, q) -> str:
     open_v = one("SELECT SUM(quote_value) FROM contacts WHERE kind='quote' AND status='open'")
     won_v = one("SELECT SUM(quote_value) FROM contacts WHERE kind='quote' AND status='won' AND followup_step>0 AND created_at>=?", since)
     waiting = conn.execute("SELECT * FROM contacts WHERE status='handoff' ORDER BY id DESC LIMIT 20").fetchall()
-    tiles = "".join(f'<div class="tile"><div class="n">{n}</div><div class="l">{l}</div></div>' for n, l in [
+    tiles = "".join(f'<div class="tile"><div class="n">{n}</div><div class="l">{label}</div></div>' for n, label in [
         (leads, "New leads (30 days)"), (warm, "Warm leads (30 days)"), (open_q, f"Open quotes · {euro(open_v)}"),
         (euro(won_v), "Won after follow-up (30 days)"), (len(waiting), "Waiting for the owner")])
 
     rows = ""
     for p in clients(conn):
-        c = lambda sql, *a: one(sql, p.id, *a)  # noqa: E731
+        c = lambda sql, *a, _id=p.id: one(sql, _id, *a)  # noqa: E731
         rows += (f'<tr class="link" onclick="location=\'/admin/clients/{e(p.id)}\'"><td><b>{e(p.company)}</b><div class="muted small">{e(p.trade)}</div></td>'
                  f'<td>{c("SELECT COUNT(*) FROM contacts WHERE client_id=? AND kind=\'lead\' AND created_at>=?", since)}</td>'
                  f'<td>{c("SELECT COUNT(*) FROM contacts WHERE client_id=? AND kind=\'quote\' AND status=\'open\'")}</td>'
@@ -216,7 +216,7 @@ def page_conversations(conn, info, q) -> str:
         if val:
             sql += f" AND {col}=?"; args.append(val)
     rows = conn.execute(sql + " ORDER BY id DESC LIMIT 300", args).fetchall()
-    opt = lambda cur, pairs: "".join(f'<option value="{e(v)}"{" selected" if v == cur else ""}>{e(l)}</option>' for v, l in pairs)  # noqa: E731
+    opt = lambda cur, pairs: "".join(f'<option value="{e(v)}"{" selected" if v == cur else ""}>{e(text)}</option>' for v, text in pairs)  # noqa: E731
     filters = (f'<form class="card filters" method="get"><div><label>Client</label><select name="client">'
                f'{opt(client, [("", "All")] + [(p.id, p.company) for p in clients(conn)])}</select></div>'
                f'<div><label>Status</label><select name="status">{opt(status, [("", "All")] + [(k, v[0]) for k, v in STATUS.items()])}</select></div>'
@@ -238,7 +238,7 @@ def page_conversations(conn, info, q) -> str:
 
 def page_conversation(conn, info, cid: int) -> str:
     c = db.get_contact(conn, cid)
-    profile = engine.load_client(conn, c["client_id"]) if _client_exists(conn, c["client_id"]) else None
+    profile = _any_profile(conn, c["client_id"])     # also for paused clients
     qual = db.loads(c["qualification_json"])
     details = db.loads(c["details_json"])
     chips = []
@@ -280,6 +280,11 @@ def page_conversation(conn, info, cid: int) -> str:
             f'<div class="chips" style="margin-bottom:8px">{chip_html}</div>{reason}'
             f'<div class="grid2"><div><div class="card"><h2>Conversation</h2><div class="thread">{thread}</div></div>'
             f'{alerts_card(conn, contact_id=cid)}</div><div>{actions}{test}{contact_info}</div></div>')
+
+
+def _any_profile(conn, client_id) -> ClientProfile | None:
+    row = conn.execute("SELECT profile_json FROM clients WHERE id=?", (client_id,)).fetchone()
+    return ClientProfile.model_validate_json(row["profile_json"]) if row else None
 
 
 def _client_exists(conn, client_id) -> bool:
@@ -401,11 +406,11 @@ def page_test(conn, info, q) -> str:
               f'<label>Quote sent</label><select name="days_ago"><option value="0">today</option><option value="3" selected>3 days ago '
               f'(first follow-up is due)</option><option value="10">10 days ago</option></select>'
               f'<div class="actions"><button>Log test quote</button></div></form></div>')
-    run = (f'<div class="card"><h2>3. Time passes</h2><p class="help">On the server this runs automatically every 15 minutes, '
-           f'Mon–Sat 08:00–20:00. This button sends everything that is due right now (ignoring the time of day).</p>'
+    run = ('<div class="card"><h2>3. Time passes</h2><p class="help">On the server this runs automatically every 15 minutes, '
+           'Mon–Sat 08:00–20:00. This button sends everything that is due right now (ignoring the time of day).</p>'
            + button_form("/admin/test/tick", "Send all due follow-ups now")
-           + f'<p class="help" style="margin-top:14px">Or open a conversation and use <b>Send next follow-up now</b>.</p></div>'
-           f'<div class="card"><h2>4. Monthly report</h2><p class="help">Normally sent automatically on the 1st.</p>'
+           + '<p class="help" style="margin-top:14px">Or open a conversation and use <b>Send next follow-up now</b>.</p></div>'
+           '<div class="card"><h2>4. Monthly report</h2><p class="help">Normally sent automatically on the 1st.</p>'
            + button_form("/admin/test/reports", "Send monthly reports now", "secondary") + '</div>')
     example = ("" if any(p.id == "voorbeeld-warmtepompen" for p in cl) else
                '<div class="card">' + button_form("/admin/test/example-client", "Add the example client (Voorbeeld Warmtepompen)",
@@ -570,9 +575,7 @@ def _post(h, parts, q, form, conn, brain, sender, info) -> None:
             return redirect(h, f"/admin/c/{cid}", "Test quote logged. Use 'Send next follow-up now' to see a follow-up.")
         if parts == ["test", "tick"]:
             now = datetime.now(timezone.utc)
-            due = conn.execute("SELECT * FROM contacts WHERE status='open' AND next_action_at IS NOT NULL AND next_action_at<=?",
-                               (now.isoformat(timespec="seconds"),)).fetchall()
-            n = sum(engine.send_followup(conn, brain, sender, c, now) for c in due)
+            n = sum(engine.send_followup(conn, brain, sender, c, now) for c in engine.due_contacts(conn, now))
             return redirect(h, "/admin/conversations", f"{n} follow-up(s) sent.")
         if parts == ["test", "reports"]:
             n = report.send_all(conn, sender)
