@@ -19,18 +19,23 @@ def build(conn, client_id: str, days: int = 30) -> dict:
         for r in leads if r["first_response_at"]
     ]
     hot = [r for r in leads if db.loads(r["qualification_json"]).get("lead_score", 0) >= 4]
-    won_after_followup = [r for r in quotes if r["status"] == "won" and r["followup_step"] > 0]
+    # Wins count in the month they were won, whenever the quote was sent.
+    won = conn.execute("SELECT * FROM contacts WHERE client_id=? AND kind='quote' AND status='won' "
+                       "AND COALESCE(closed_at, created_at)>=?", (client_id, since)).fetchall()
+    won_after_followup = [r for r in won if r["followup_step"] > 0]
+    open_quotes = conn.execute("SELECT quote_value FROM contacts WHERE client_id=? AND kind='quote' AND status='open'",
+                               (client_id,)).fetchall()
     return {
-        "client": load_client(conn, client_id).company,
+        "client": engine.load_profile(conn, client_id).company,
         "period_days": days,
         "leads": len(leads),
         "median_first_response_seconds": statistics.median(response_secs) if response_secs else None,
         "hot_leads": len(hot),
         "quotes_followed_up": len([q for q in quotes if q["followup_step"] > 0]),
-        "quotes_won": len([q for q in quotes if q["status"] == "won"]),
+        "quotes_won": len(won),
         "quotes_won_after_followup": len(won_after_followup),
         "revenue_won_after_followup_eur": round(sum(q["quote_value"] or 0 for q in won_after_followup), 2),
-        "open_quote_value_eur": round(sum(q["quote_value"] or 0 for q in quotes if q["status"] == "open"), 2),
+        "open_quote_value_eur": round(sum(q["quote_value"] or 0 for q in open_quotes), 2),
         "handoffs": len([r for r in rows if r["status"] == "handoff"]),
     }
 
@@ -44,8 +49,8 @@ def render_text(r: dict) -> str:
         f"- Mediane reactietijd: {resp_txt}\n"
         f"- Offertes opgevolgd: {r['quotes_followed_up']}\n"
         f"- Offertes gewonnen na opvolging: {r['quotes_won_after_followup']} "
-        f"= EUR {r['revenue_won_after_followup_eur']:,.0f}\n"
-        f"- Openstaande offertewaarde: EUR {r['open_quote_value_eur']:,.0f}\n"
+        f"= {engine.eur(r['revenue_won_after_followup_eur'])}\n"
+        f"- Openstaande offertewaarde: {engine.eur(r['open_quote_value_eur'])}\n"
         f"- Doorgegeven aan u: {r['handoffs']}\n"
     )
 
@@ -56,8 +61,8 @@ def send_all(conn, sender, days: int = 30) -> int:
     for row in conn.execute("SELECT id FROM clients WHERE active=1").fetchall():
         profile = load_client(conn, row["id"])
         r = build(conn, row["id"], days)
-        engine.alert(conn, sender, profile, f"Uw maandrapport: EUR {r['revenue_won_after_followup_eur']:,.0f} "
-                                     "getekend na opvolging", render_text(r))
+        engine.alert(conn, sender, profile, f"Uw maandrapport: {engine.eur(r['revenue_won_after_followup_eur'])} "
+                                            "getekend na opvolging", render_text(r))
         sent += 1
     conn.commit()
     return sent

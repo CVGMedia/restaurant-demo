@@ -36,6 +36,9 @@ class ProfileDraft(BaseModel):
 
 
 def fetch_text(url: str, limit: int = 40_000) -> str:
+    url = url.strip()
+    if not url.lower().startswith(("http://", "https://")):
+        url = "https://" + url                      # people type www.bedrijf.be
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; profile-drafter)"})
     with urllib.request.urlopen(req, timeout=20) as r:
         raw = r.read(2_000_000).decode(r.headers.get_content_charset() or "utf-8", errors="replace")
@@ -47,7 +50,7 @@ def fetch_text(url: str, limit: int = 40_000) -> str:
 def draft_profile(client_id: str, owner_email: str, pages: dict[str, str], client=None) -> tuple[ClientProfile, list[str]]:
     import anthropic
 
-    client = client or anthropic.Anthropic()
+    client = client or anthropic.Anthropic(timeout=120.0, max_retries=2)
     site = "\n\n".join(f"=== {url} ===\n{text}" for url, text in pages.items())
     resp = client.beta.messages.parse(
         model=MODEL,

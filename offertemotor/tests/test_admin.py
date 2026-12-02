@@ -106,6 +106,15 @@ class AdminTest(unittest.TestCase):
         code, _, h = self.req("/admin/clients/dak-peeters", {"profile": "{not json"})
         self.assertIn("err=", h["Location"])
 
+    def test_paused_client_can_be_reactivated(self):
+        self.req("/admin/test/example-client", {})
+        self.req("/admin/clients/voorbeeld-warmtepompen/active", {})          # pause
+        code, page, _ = self.req("/admin/clients/voorbeeld-warmtepompen")
+        self.assertEqual(code, 200)
+        self.assertIn("Activate client", page)
+        self.req("/admin/clients/voorbeeld-warmtepompen/active", {})          # reactivate
+        self.assertIn("Pause client", self.req("/admin/clients/voorbeeld-warmtepompen")[1])
+
     def test_csrf_required(self):
         code, _, h = self.req("/admin/test/example-client", {"csrf": "wrong"}, csrf=False)
         self.assertEqual(code, 303)

@@ -21,7 +21,7 @@ class LiveSenderTest(unittest.TestCase):
         sent = []
 
         class FakeSMTP:
-            def __init__(self, host, port): pass
+            def __init__(self, host, port, timeout=None): pass
             def __enter__(self): return self
             def __exit__(self, *a): return False
             def starttls(self): pass
@@ -31,7 +31,7 @@ class LiveSenderTest(unittest.TestCase):
         with mock.patch.dict(os.environ, ENV), mock.patch.object(channels.smtplib, "SMTP", FakeSMTP):
             channels.LiveSender().notify_owner(PROFILE, "Bijlage van Tom", "Zie bijlage.",
                                                attachments=[("offerte.pdf", "application/pdf", b"%PDF-1.4 x")])
-            channels.LiveSender().send({"id": 7, "channel": "email", "email": "tom@example.com", "phone": None},
+            channels.LiveSender().send({"id": 7, "kind": "lead", "channel": "email", "email": "tom@example.com", "phone": None},
                                        PROFILE, "Dag Tom")
         owner, customer = sent
         self.assertEqual(owner["To"], PROFILE.owner_email)
@@ -39,6 +39,8 @@ class LiveSenderTest(unittest.TestCase):
         self.assertEqual(files[0].get_filename(), "offerte.pdf")
         self.assertEqual(files[0].get_content(), b"%PDF-1.4 x")
         self.assertEqual(customer["Reply-To"], "reply+7@in.example.com")
+        self.assertTrue(customer["Date"] and customer["Message-ID"])
+        self.assertTrue(customer["Subject"].startswith("Uw aanvraag"))
         self.assertIn(PROFILE.company, customer["From"])
 
 

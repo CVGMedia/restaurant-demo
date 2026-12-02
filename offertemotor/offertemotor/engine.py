@@ -42,6 +42,14 @@ def load_client(conn: sqlite3.Connection, client_id: str) -> ClientProfile:
     return ClientProfile.model_validate_json(row["profile_json"])
 
 
+def load_profile(conn: sqlite3.Connection, client_id: str) -> ClientProfile:
+    """Profile of any client, active or paused (for reports and the dashboard)."""
+    row = conn.execute("SELECT profile_json FROM clients WHERE id=?", (client_id,)).fetchone()
+    if row is None:
+        raise KeyError(f"unknown client {client_id}")
+    return ClientProfile.model_validate_json(row["profile_json"])
+
+
 def check_token(conn: sqlite3.Connection, client_id: str, token: str) -> bool:
     row = conn.execute("SELECT api_token FROM clients WHERE id=?", (client_id,)).fetchone()
     return row is not None and secrets.compare_digest(row["api_token"], token or "")
@@ -321,7 +329,8 @@ def mark_outcome(conn, contact_id: int, outcome: str) -> None:
     """Contractor reports the result: 'won' or 'lost'."""
     if outcome not in ("won", "lost"):
         raise ValueError("outcome must be won or lost")
-    conn.execute("UPDATE contacts SET status=?, next_action_at=NULL WHERE id=?", (outcome, contact_id))
+    conn.execute("UPDATE contacts SET status=?, next_action_at=NULL, closed_at=? WHERE id=?",
+                 (outcome, db.now_iso(), contact_id))
     conn.commit()
 
 

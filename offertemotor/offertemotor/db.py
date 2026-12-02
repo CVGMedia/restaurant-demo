@@ -55,11 +55,20 @@ def now_iso() -> str:
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(path))
+    conn = sqlite3.connect(str(path), timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns introduced after the first release to existing databases."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(contacts)")}
+    if "closed_at" not in cols:                 # when a quote was marked won/lost (for monthly reports)
+        conn.execute("ALTER TABLE contacts ADD COLUMN closed_at TEXT")
+        conn.commit()
 
 
 def add_message(conn: sqlite3.Connection, contact_id: int, direction: str, body: str) -> None:

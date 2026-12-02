@@ -165,7 +165,8 @@ def page_overview(conn, info, q) -> str:
                if db.loads(r[0]).get("lead_score", 0) >= 4)
     open_q = one("SELECT COUNT(*) FROM contacts WHERE kind='quote' AND status='open'")
     open_v = one("SELECT SUM(quote_value) FROM contacts WHERE kind='quote' AND status='open'")
-    won_v = one("SELECT SUM(quote_value) FROM contacts WHERE kind='quote' AND status='won' AND followup_step>0 AND created_at>=?", since)
+    won_v = one("SELECT SUM(quote_value) FROM contacts WHERE kind='quote' AND status='won' AND followup_step>0 "
+                "AND COALESCE(closed_at, created_at)>=?", since)
     waiting = conn.execute("SELECT * FROM contacts WHERE status='handoff' ORDER BY id DESC LIMIT 20").fetchall()
     tiles = "".join(f'<div class="tile"><div class="n">{n}</div><div class="l">{label}</div></div>' for n, label in [
         (leads, "New leads (30 days)"), (warm, "Warm leads (30 days)"), (open_q, f"Open quotes · {euro(open_v)}"),
@@ -283,8 +284,10 @@ def page_conversation(conn, info, cid: int) -> str:
 
 
 def _any_profile(conn, client_id) -> ClientProfile | None:
-    row = conn.execute("SELECT profile_json FROM clients WHERE id=?", (client_id,)).fetchone()
-    return ClientProfile.model_validate_json(row["profile_json"]) if row else None
+    try:
+        return engine.load_profile(conn, client_id)
+    except KeyError:
+        return None
 
 
 def _client_exists(conn, client_id) -> bool:
@@ -581,6 +584,8 @@ def _post(h, parts, q, form, conn, brain, sender, info) -> None:
             n = report.send_all(conn, sender)
             return redirect(h, "/admin", f"{n} report(s) sent. See the alerts below.")
     except KeyError as ex:
+        if "inactive" in str(ex):
+            return redirect(h, "/admin/clients", err="This client is paused. Open the client and click 'Activate client' first.")
         return redirect(h, "/admin", err=f"Not found: {ex}")
     except Exception as ex:  # show problems (e.g. API errors) in the app instead of a broken page
         return redirect(h, "/admin", err=f"Something went wrong: {type(ex).__name__}: {ex}")

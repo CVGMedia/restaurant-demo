@@ -10,6 +10,7 @@ import os
 import smtplib
 import urllib.request
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 
 from .models import ClientProfile
 
@@ -47,7 +48,8 @@ class LiveSender:
         if contact["channel"] == "whatsapp":
             self._whatsapp(contact["phone"], body)
         else:
-            self._email(contact["email"], f"Uw aanvraag bij {profile.company}", body,
+            what = "Uw offerte" if contact["kind"] == "quote" else "Uw aanvraag"
+            self._email(contact["email"], f"{what} bij {profile.company}", body,
                         reply_to=f"reply+{contact['id']}@{self.env['REPLY_DOMAIN']}",
                         from_name=profile.company)
 
@@ -61,6 +63,8 @@ class LiveSender:
         msg["From"] = f"{from_name} <{self.env['SMTP_FROM']}>" if from_name else self.env["SMTP_FROM"]
         msg["To"] = to
         msg["Subject"] = subject
+        msg["Date"] = formatdate(localtime=True)        # missing Date/Message-ID raise spam scores
+        msg["Message-ID"] = make_msgid(domain=self.env["SMTP_FROM"].rpartition("@")[2] or None)
         if reply_to:
             msg["Reply-To"] = reply_to
         msg.set_content(body)
@@ -68,8 +72,14 @@ class LiveSender:
             maintype, _, subtype = content_type.partition("/")
             msg.add_attachment(data, maintype=maintype or "application", subtype=subtype or "octet-stream",
                                filename=filename)
-        with smtplib.SMTP(self.env["SMTP_HOST"], int(self.env.get("SMTP_PORT", "587"))) as s:
-            s.starttls()
+        port = int(self.env.get("SMTP_PORT", "587"))
+        if port == 465:                                  # implicit TLS
+            server = smtplib.SMTP_SSL(self.env["SMTP_HOST"], port, timeout=30)
+        else:                                            # 587: STARTTLS
+            server = smtplib.SMTP(self.env["SMTP_HOST"], port, timeout=30)
+        with server as s:
+            if port != 465:
+                s.starttls()
             s.login(self.env["SMTP_USER"], self.env["SMTP_PASS"])
             s.send_message(msg)
 

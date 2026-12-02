@@ -177,6 +177,27 @@ class InboundReviewTest(Base):
         self.assertEqual(r["status"], "ignored")
 
 
+class ReportPeriodTest(Base):
+    def test_win_counts_in_month_it_was_won(self):
+        qid = engine.register_quote(self.conn, PROFILE.id, {"name": "T", "email": "t@x.be", "value": "14.800"})
+        old = (datetime.now(timezone.utc) - timedelta(days=45)).isoformat(timespec="seconds")
+        self.conn.execute("UPDATE contacts SET created_at=?, followup_step=2 WHERE id=?", (old, qid))
+        engine.mark_outcome(self.conn, qid, "won")
+        r = report.build(self.conn, PROFILE.id, 30)
+        self.assertEqual(r["revenue_won_after_followup_eur"], 14800)
+        self.assertIn("€ 14.800", report.render_text(r))
+
+    def test_old_database_gets_new_column(self):
+        import sqlite3
+        path = Path(tempfile.mkdtemp()) / "old.sqlite3"
+        raw = sqlite3.connect(path)
+        raw.executescript(db.SCHEMA)          # the original schema, without closed_at
+        raw.commit()
+        raw.close()
+        cols = {r["name"] for r in db.connect(path).execute("PRAGMA table_info(contacts)")}
+        self.assertIn("closed_at", cols)
+
+
 class ReportCommitTest(Base):
     def test_send_all_saves_alerts(self):
         report.send_all(self.conn, self.sender)
