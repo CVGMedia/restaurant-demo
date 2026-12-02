@@ -1,70 +1,359 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl-BE">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OfferteMotor — meer getekende offertes voor aannemers</title>
-<meta name="description" content="Elke aanvraag binnen 1 minuut beantwoord en elke offerte automatisch opgevolgd. 30 dagen gratis.">
-<style>
-  :root { --bg:#f7f6f2; --fg:#1b1d1f; --muted:#5d6166; --card:#fff; --line:#e3e1da; --accent:#1f6f4a; --accent-fg:#fff; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141617; --fg:#ecebe6; --muted:#a3a7ab; --card:#1d2022; --line:#2c3033; --accent:#3fa774; --accent-fg:#0d1210; } }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  .wrap { max-width:960px; margin:0 auto; padding:0 16px; }
-  header { padding:20px 0; font-weight:700; }
-  .hero { padding:48px 0 32px; }
-  h1 { font-size:clamp(30px,5vw,46px); line-height:1.15; margin:0 0 16px; letter-spacing:-.01em; }
-  .lead { font-size:19px; color:var(--muted); max-width:640px; }
-  .btn { display:inline-block; background:var(--accent); color:var(--accent-fg); padding:14px 22px; border-radius:10px; text-decoration:none; font-weight:600; margin-top:20px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin:32px 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
-  .card h3 { margin:0 0 6px; font-size:18px; }
-  .card p { margin:0; color:var(--muted); }
-  .num { font-size:34px; font-weight:700; color:var(--accent); }
-  section { padding:24px 0; }
-  h2 { font-size:28px; margin:0 0 12px; }
-  ol { padding-left:20px; } li { margin:6px 0; }
-  .price { display:flex; flex-wrap:wrap; gap:16px; align-items:baseline; }
-  footer { color:var(--muted); font-size:14px; padding:40px 0; border-top:1px solid var(--line); margin-top:32px; }
-</style>
+<title>OfferteMotor: meer getekende offertes voor installateurs en aannemers</title>
+<meta name="description" content="OfferteMotor beantwoordt elke nieuwe aanvraag binnen de minuut en volgt elke offerte op tot de klant antwoordt. In uw naam, in vlot Vlaams. 30 dagen gratis, maandelijks opzegbaar.">
+<link rel="canonical" href="https://offertemotor.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OfferteMotor: meer getekende offertes, zonder extra telefoontjes">
+<meta property="og:description" content="Elke aanvraag binnen de minuut beantwoord. Elke offerte opgevolgd tot er een antwoord is. Voor installateurs en aannemers in Vlaanderen.">
+<meta property="og:url" content="https://offertemotor.com/">
+<meta property="og:locale" content="nl_BE">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header>OfferteMotor</header>
 
-  <div class="hero">
-    <h1>U maakt offertes.<br>Wij zorgen dat ze getekend worden.</h1>
-    <p class="lead">Voor aannemers in warmtepompen, zonnepanelen, daken en renovatie. Elke nieuwe aanvraag
-      krijgt binnen een minuut een antwoord. Elke offerte wordt opgevolgd tot de klant antwoordt. U hoeft er niets voor te doen.</p>
-    <a class="btn" href="https://cal.com/offertemotor/demo">Plan een demo van 20 minuten</a>
+<a class="skip" href="#main">Naar de inhoud</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a href="#top" class="logo" aria-label="OfferteMotor, naar boven">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--ink)"/><path d="M9 17.5l4.5 4.5L23 11" stroke="var(--accent)" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>OfferteMotor</span>
+    </a>
+    <nav class="nav-links" aria-label="Hoofdmenu">
+      <a href="#hoe">Hoe het werkt</a>
+      <a href="#rekenvoorbeeld">Rekenvoorbeeld</a>
+      <a href="#prijs">Prijs</a>
+      <a href="#faq">Vragen</a>
+    </nav>
+    <a href="#demo" class="btn btn-primary nav-cta">Plan een demo</a>
   </div>
+</header>
 
-  <div class="grid">
-    <div class="card"><div class="num">&lt; 1 min</div><h3>Antwoord op elke aanvraag</h3><p>Ook om 22u of op zondag. De assistent stelt de juiste vragen en plant het plaatsbezoek in.</p></div>
-    <div class="card"><div class="num">5×</div><h3>Opvolging per offerte</h3><p>Op dag 2, 5, 9, 16 en 30: vriendelijk en nooit drammerig. Het stopt zodra de klant antwoordt.</p></div>
-    <div class="card"><div class="num">0</div><h3>Gemiste kansen</h3><p>Zegt een klant ja, of heeft hij een prijsvraag? Dan krijgt u meteen een melding en neemt u het over.</p></div>
-  </div>
+<main id="main">
 
-  <section>
-    <h2>Hoe het werkt</h2>
-    <ol>
-      <li>Opstartcall van één uur: uw diensten, regio en prijsrichtlijnen.</li>
-      <li>Wij koppelen uw websiteformulier. Bij elke offerte zet u offerte@ in BCC.</li>
-      <li>Elke maand krijgt u een rapport met het aantal euro aan offertes dat getekend werd na opvolging.</li>
-    </ol>
-  </section>
-
-  <section>
-    <h2>Prijs</h2>
-    <div class="card">
-      <div class="price"><span class="num">30 dagen gratis</span><span>daarna €990 opstart + €690/maand, maandelijks opzegbaar (excl. btw)</span></div>
-      <p style="margin-top:10px">Geen extra getekende offerte in de eerste maand? Dan stopt u en betaalt u niets.</p>
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Voor installateurs en aannemers in Vlaanderen</p>
+      <h1>Meer getekende offertes. Zonder extra telefoontjes.</h1>
+      <p class="lead">OfferteMotor beantwoordt elke nieuwe aanvraag binnen de minuut en volgt elke offerte op tot de klant antwoordt. In uw naam, in vlot Vlaams. U doet alleen nog het plaatsbezoek en de handtekening.</p>
+      <div class="cta-row">
+        <a href="#demo" class="btn btn-primary btn-lg">Plan een gratis demo</a>
+        <a href="#hoe" class="btn btn-secondary btn-lg">Bekijk hoe het werkt</a>
+      </div>
+      <ul class="microproof" aria-label="Voorwaarden">
+        <li>30 dagen gratis</li>
+        <li>Geen contract, maandelijks opzegbaar</li>
+        <li>Binnen 1 week actief</li>
+      </ul>
     </div>
-    <a class="btn" href="https://cal.com/offertemotor/demo">Start met een demo</a>
-  </section>
 
-  <footer>De assistent stelt zich altijd voor als digitale assistent van uw bedrijf. Gegevens worden verwerkt
-    volgens de GDPR, met een verwerkersovereenkomst per klant. · OfferteMotor (werknaam)</footer>
-</div>
+    <!-- Product mockup: a real-looking conversation + owner alert -->
+    <div class="hero-visual" aria-label="Voorbeeld van een gesprek">
+      <div class="mock card-xl">
+        <div class="mock-head">
+          <span class="dot"></span>
+          <div><b>Nieuwe aanvraag via uw website</b><span class="muted">dinsdag · 22:14</span></div>
+        </div>
+        <div class="bubble in">
+          <span class="who">Sofie · Geel</span>
+          Wij willen onze gasketel vervangen door een warmtepomp. Rijwoning uit 1975. Wat kost dat ongeveer?
+        </div>
+        <div class="bubble out">
+          <span class="who">Digitale assistent van uw bedrijf · 22:14</span>
+          Dag Sofie, bedankt voor uw aanvraag. Een lucht-water warmtepomp kost meestal tussen 9.000 en 16.000 euro, plaatsing inbegrepen. Bij een woning uit 1975 kijken we eerst naar de isolatie en de radiatoren. Kiest u zelf een moment voor een gratis plaatsbezoek?
+          <span class="chip-link">Plaatsbezoek inplannen →</span>
+        </div>
+        <div class="alert-card">
+          <span class="badge badge-accent">Melding aan u</span>
+          <b>Warme lead (4/5): Sofie, Geel</b>
+          <span class="muted small">Warmtepomp, rijwoning 1975. Plaatsbezoek voorgesteld.</span>
+        </div>
+      </div>
+      <p class="caption">Voorbeeld. Uw prijzen, regio en diensten bepalen wat de assistent zegt.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST STRIP (honest, no fake logos) -->
+<section class="trust">
+  <div class="wrap trust-row">
+    <span>Gebouwd in Vlaanderen</span>
+    <span>Werkt naast uw huidige software</span>
+    <span>Verwerkersovereenkomst (GDPR)</span>
+    <span>Stelt zich altijd voor als digitale assistent</span>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="section" id="probleem">
+  <div class="wrap">
+    <p class="eyebrow">Herkenbaar?</p>
+    <h2>U verliest geen klanten op prijs. U verliest ze op stilte.</h2>
+    <div class="grid-3">
+      <article class="card">
+        <h3>De aanvraag komt binnen terwijl u op de werf staat</h3>
+        <p>Klanten vragen vaak bij meerdere firma's tegelijk een prijs. Wie eerst en duidelijk antwoordt, heeft een voorsprong. Om 22:00 's avonds antwoordt bijna niemand.</p>
+      </article>
+      <article class="card">
+        <h3>De offerte is verstuurd, en dan blijft het stil</h3>
+        <p>De klant twijfelt, vergeet het of wacht op de buurman. Eén vriendelijke vraag op het juiste moment haalt een deel van die offertes alsnog binnen.</p>
+      </article>
+      <article class="card">
+        <h3>Opvolgen staat altijd op "straks"</h3>
+        <p>Na een dag op de werf heeft niemand zin om tien klanten te mailen. Dus gebeurt het niet, of te laat.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section section-alt" id="hoe">
+  <div class="wrap">
+    <p class="eyebrow">Hoe het werkt</p>
+    <h2>U werkt zoals altijd. OfferteMotor doet de opvolging.</h2>
+    <ol class="steps">
+      <li class="card step">
+        <span class="step-n">1</span>
+        <h3>Nieuwe aanvraag: antwoord binnen de minuut</h3>
+        <p>We koppelen het contactformulier op uw website. Elke aanvraag krijgt meteen een persoonlijk antwoord, ook 's avonds en in het weekend. De assistent vraagt wat ontbreekt (soort werk, postcode, timing) en stelt een plaatsbezoek voor in uw agenda.</p>
+      </li>
+      <li class="card step">
+        <span class="step-n">2</span>
+        <h3>Offerte verstuurd: zet ons in BCC</h3>
+        <p>U verstuurt uw offerte zoals altijd, vanuit Robaws, Teamleader, Word of gewoon uw mailbox. Zet één adres in BCC. Wij volgen op na 2, 5, 9, 16 en 30 dagen, telkens met iets nieuws en nooit opdringerig. Zodra de klant antwoordt, stopt de reeks.</p>
+      </li>
+      <li class="card step">
+        <span class="step-n">3</span>
+        <h3>De klant zegt ja: u krijgt meteen een melding</h3>
+        <p>Akkoord, een prijsvraag of een klacht gaat direct naar u, met het hele gesprek erbij. U belt, plant in en klikt "getekend". Elke maand krijgt u een rapport met wat de opvolging opbracht, in euro.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- CONTROL -->
+<section class="section" id="controle">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">U houdt de controle</p>
+      <h2>De assistent zegt niets wat u niet hebt goedgekeurd.</h2>
+      <p class="lead">Bij de start stellen we samen uw profiel op: diensten, regio, prijsrichtlijnen en veelgestelde vragen. U keurt het goed. Daarbuiten zegt de assistent niets.</p>
+    </div>
+    <ul class="checklist card">
+      <li><b>Kortingen, prijsonderhandeling en klachten</b> gaan altijd naar u. De assistent belooft nooit iets.</li>
+      <li><b>Prijzen</b> alleen binnen de vork die u opgeeft, nooit een exact bedrag zonder plaatsbezoek.</li>
+      <li><b>Zegt een klant "stop"</b>, dan stopt alles meteen. U krijgt een seintje.</li>
+      <li><b>Opvolgberichten</b> alleen van maandag tot zaterdag, tussen 8 en 20 uur.</li>
+      <li><b>Altijd eerlijk:</b> elk bericht is ondertekend als "digitale assistent van" uw bedrijf.</li>
+      <li><b>Klanten buiten uw regio</b> krijgen een vriendelijk "dat doen we niet", geen valse hoop.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ROI CALCULATOR -->
+<section class="section section-alt" id="rekenvoorbeeld">
+  <div class="wrap">
+    <p class="eyebrow">Rekenvoorbeeld</p>
+    <h2>Wat levert opvolging u op?</h2>
+    <p class="lead narrow">Vul uw eigen cijfers in. We rekenen voorzichtig: alleen een klein deel van de stille offertes alsnog getekend.</p>
+    <div class="calc card-xl">
+      <form class="calc-inputs" id="calc" onsubmit="return false">
+        <label>Offertes die u per maand verstuurt
+          <input type="number" id="c-quotes" min="1" max="500" value="15" inputmode="numeric">
+        </label>
+        <label>Gemiddelde waarde van een offerte (€)
+          <input type="number" id="c-value" min="100" max="200000" step="100" value="8000" inputmode="numeric">
+        </label>
+        <label>Deel waar u nooit iets van terughoort (%)
+          <input type="number" id="c-silent" min="0" max="100" value="40" inputmode="numeric">
+        </label>
+        <label>Daarvan alsnog getekend na opvolging (%)
+          <input type="number" id="c-win" min="0" max="100" value="10" inputmode="numeric">
+          <span class="hint">Voorzichtige aanname. Pas gerust aan.</span>
+        </label>
+      </form>
+      <div class="calc-result" aria-live="polite">
+        <span class="muted">Extra omzet per maand</span>
+        <strong id="r-revenue">€ 4.800</strong>
+        <span id="r-jobs" class="muted">≈ 0,6 extra opdracht per maand</span>
+        <hr>
+        <span class="muted">Kost van OfferteMotor</span>
+        <span class="r-cost">€ 690 per maand</span>
+        <p id="r-verdict" class="verdict">Elke euro die u investeert, brengt ongeveer € 7 omzet op.</p>
+        <a href="#demo" class="btn btn-primary">Bespreek mijn cijfers in een demo</a>
+      </div>
+    </div>
+    <p class="caption center">Dit is een schatting, geen belofte. Daarom de garantie hieronder.</p>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section class="section" id="rapport">
+  <div class="wrap split">
+    <div class="mock card-xl report">
+      <div class="report-head"><b>Uw maandrapport</b><span class="muted small">november</span></div>
+      <div class="report-big"><span class="muted small">Getekend na opvolging</span><strong>€ 41.200</strong></div>
+      <dl class="report-grid">
+        <div><dt>Nieuwe aanvragen</dt><dd>23</dd></div>
+        <div><dt>Mediane reactietijd</dt><dd>38 sec.</dd></div>
+        <div><dt>Offertes opgevolgd</dt><dd>14</dd></div>
+        <div><dt>Doorgegeven aan u</dt><dd>6</dd></div>
+      </dl>
+      <p class="caption">Voorbeeldrapport ter illustratie.</p>
+    </div>
+    <div>
+      <p class="eyebrow">Zwart op wit</p>
+      <h2>Elke maand ziet u wat het opbracht.</h2>
+      <p class="lead">Op de eerste van de maand krijgt u een kort rapport: hoe snel elke aanvraag beantwoord werd, welke offertes opgevolgd werden en hoeveel euro er getekend werd na opvolging. Geen dashboards om in te loggen. Gewoon in uw mailbox.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section section-alt" id="prijs">
+  <div class="wrap">
+    <p class="eyebrow">Prijs</p>
+    <h2>Eén prijs. Alles inbegrepen. Geen verrassingen.</h2>
+    <div class="pricing">
+      <div class="price-card featured">
+        <span class="badge badge-accent">Eerste 30 dagen gratis</span>
+        <h3>OfferteMotor</h3>
+        <p class="price"><strong>€ 690</strong> per maand</p>
+        <p class="muted-inv">+ € 990 eenmalige opstart, pas na de gratis maand. Prijzen excl. btw.</p>
+        <ul class="checks">
+          <li>Elke aanvraag binnen de minuut beantwoord, 24/7</li>
+          <li>Elke offerte opgevolgd tot er een antwoord is</li>
+          <li>Onbeperkt aanvragen en offertes, geen minutenteller</li>
+          <li>Meldingen bij akkoord, prijsvragen en klachten</li>
+          <li>Maandrapport in euro</li>
+          <li>Opstart en profiel samen met u, in 1 uur</li>
+        </ul>
+        <a href="#demo" class="btn btn-accent btn-lg block">Start met een gratis demo</a>
+        <p class="muted-inv small center">Maandelijks opzegbaar. Geen jaarcontract.</p>
+      </div>
+      <div class="guarantee card">
+        <h3>Onze garantie</h3>
+        <p>Wordt er in uw gratis maand <b>geen enkele extra offerte getekend</b> dankzij de opvolging? Dan stopt u gewoon en betaalt u niets. Ook geen opstartkost.</p>
+        <hr>
+        <h3>Pilotprogramma</h3>
+        <p>We starten met een kleine groep Vlaamse installateurs en aannemers en begeleiden elk bedrijf persoonlijk. Er zijn nog enkele plaatsen vrij.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="wrap narrow-wrap">
+    <p class="eyebrow">Vragen</p>
+    <h2>Wat aannemers ons vragen</h2>
+    <div class="faq">
+      <details><summary>Willen klanten niet gewoon een mens?</summary>
+        <p>Zeker voor de belangrijke momenten. Daarom gaan akkoorden, prijsvragen en klachten meteen naar u. De assistent zorgt alleen dat niemand blijft wachten en dat geen offerte vergeten wordt. Hij stelt zich altijd voor als digitale assistent.</p></details>
+      <details><summary>Ik gebruik al Robaws, Teamleader of iets anders. Moet ik overstappen?</summary>
+        <p>Nee. U blijft werken met wat u nu gebruikt. Bij het versturen van een offerte zet u één adres in BCC, de rest doen wij. Uw websiteformulier koppelen we één keer.</p></details>
+      <details><summary>Wat als de assistent iets verkeerds zegt?</summary>
+        <p>Hij werkt alleen met wat in uw goedgekeurde profiel staat: diensten, regio, prijsvork en veelgestelde vragen. Weet hij iets niet zeker, dan geeft hij het door aan u in plaats van te gokken. U kunt het profiel altijd laten aanpassen.</p></details>
+      <details><summary>Hoeveel werk heb ik met de opstart?</summary>
+        <p>Eén gesprek van ongeveer een uur. We maken uw profiel vooraf al op basis van uw website, u vult aan en keurt goed. Binnen de week loopt alles.</p></details>
+      <details><summary>Is dit in orde met de GDPR?</summary>
+        <p>Ja. U blijft verantwoordelijk voor uw klantgegevens, wij verwerken ze in uw opdracht met een verwerkersovereenkomst. We bewaren alleen wat nodig is voor de opvolging. Zie onze <a href="privacy.html">privacyverklaring</a>.</p></details>
+      <details><summary>Wat kost het als ik stop?</summary>
+        <p>Niets. U zegt maandelijks op. Stopt u na de gratis maand omdat er geen extra offerte getekend werd, dan betaalt u ook geen opstartkost.</p></details>
+      <details><summary>Voor welke bedrijven is dit?</summary>
+        <p>Voor installateurs en aannemers die regelmatig offertes maken van enkele duizenden euro of meer: warmtepompen, zonnepanelen, dakwerken, isolatie, ramen, keukens, badkamers en renovatie.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA + FORM -->
+<section class="section section-alt" id="demo">
+  <div class="wrap split cta-split">
+    <div>
+      <p class="eyebrow">Demo van 15 minuten</p>
+      <h2>Zie het werken met uw eigen bedrijfsnaam.</h2>
+      <p class="lead">In de demo vult u zelf een vraag in, zoals uw klanten dat doen, en ziet u binnen enkele seconden het antwoord in naam van uw bedrijf. Daarna rekenen we samen uit wat het u kan opleveren.</p>
+      <ul class="contact-alt">
+        <li>Liever meteen bellen? <a href="tel:[[TELEFOON_LINK]]">[[TELEFOON]]</a></li>
+        <li>Of stuur een WhatsApp: <a href="https://wa.me/[[WHATSAPP_NUMMER]]">WhatsApp</a></li>
+        <li>Mail: <a href="mailto:[[EMAIL]]">[[EMAIL]]</a></li>
+      </ul>
+    </div>
+    <form class="card form" name="demo" method="POST" action="bedankt.html" data-netlify="true" netlify-honeypot="website">
+      <input type="hidden" name="form-name" value="demo">
+      <p class="hidden-field"><label>Laat dit leeg <input name="website" tabindex="-1" autocomplete="off"></label></p>
+      <label>Uw naam<input name="naam" required autocomplete="name"></label>
+      <label>Bedrijf<input name="bedrijf" required autocomplete="organization"></label>
+      <label>Telefoon<input name="telefoon" type="tel" required autocomplete="tel" placeholder="+32 ..."></label>
+      <label>E-mail<input name="email" type="email" autocomplete="email"></label>
+      <label>Wat doet u?
+        <select name="vak">
+          <option>Warmtepompen / HVAC</option><option>Zonnepanelen / batterijen</option><option>Dakwerken</option>
+          <option>Isolatie</option><option>Ramen en deuren</option><option>Keukens / badkamers</option>
+          <option>Renovatie / algemene aanneming</option><option>Iets anders</option>
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary btn-lg block">Plan mijn gratis demo</button>
+      <p class="small muted center">We bellen u binnen 1 werkdag. Geen verkoopspraatje, gewoon de demo.</p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a href="#top" class="logo"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--ink)"/><path d="M9 17.5l4.5 4.5L23 11" stroke="var(--accent)" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>OfferteMotor</span></a>
+      <p class="small muted">Elke aanvraag beantwoord. Elke offerte opgevolgd.</p>
+    </div>
+    <div class="small muted">
+      <b>[[BEDRIJFSNAAM]]</b><br>
+      [[ADRES]]<br>
+      Ondernemingsnummer: [[KBO_NUMMER]]<br>
+      <a href="mailto:[[EMAIL]]">[[EMAIL]]</a> · <a href="tel:[[TELEFOON_LINK]]">[[TELEFOON]]</a>
+    </div>
+    <div class="small">
+      <a href="privacy.html">Privacyverklaring</a><br>
+      <a href="#faq">Veelgestelde vragen</a><br>
+      <a href="#demo">Demo aanvragen</a>
+    </div>
+  </div>
+  <div class="wrap small muted copyright">© 2026 OfferteMotor</div>
+</footer>
+
+<!-- Sticky mobile CTA -->
+<div class="mobile-cta"><a href="#demo" class="btn btn-primary block">Plan een gratis demo</a></div>
+
+<script>
+// ROI calculator. Conservative by design: only part of the silent quotes is assumed recovered.
+(function () {
+  var MONTHLY = 690;
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 1 });
+  function num(id, max) { var v = parseFloat($(id).value); return isFinite(v) ? Math.min(Math.max(v, 0), max) : 0; }
+  function update() {
+    var quotes = num('c-quotes', 500), value = num('c-value', 200000), silent = num('c-silent', 100) / 100, win = num('c-win', 100) / 100;
+    var jobs = quotes * silent * win, revenue = jobs * value;
+    $('r-revenue').textContent = '€ ' + nf.format(revenue);
+    $('r-jobs').textContent = '≈ ' + nf1.format(jobs) + ' extra opdracht' + (jobs === 1 ? '' : 'en') + ' per maand';
+    var ratio = revenue / MONTHLY;
+    $('r-verdict').textContent = revenue <= 0 ? 'Vul uw cijfers in om de opbrengst te zien.'
+      : ratio >= 1 ? 'Elke euro die u investeert, brengt ongeveer € ' + nf1.format(ratio) + ' omzet op.'
+      : 'Met deze cijfers is het voorzichtig gerekend nog niet rendabel. Bespreek het gerust in de demo.';
+  }
+  ['c-quotes', 'c-value', 'c-silent', 'c-win'].forEach(function (id) { $(id).addEventListener('input', update); });
+  update();
+})();
+</script>
 </body>
 </html>
