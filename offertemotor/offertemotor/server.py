@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -180,9 +181,9 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                     return self._reply(500, {"error": f"{type(e).__name__}"})
             self._reply(200, result)
 
-        def log_message(self, fmt, *args):  # quieter logs; skip the host's health checks
+        def log_message(self, fmt, *args):  # quieter logs; skip health checks; never log tokens
             if self.path != "/health":
-                print("[http]", fmt % args, flush=True)
+                print("[http]", re.sub(r"token=[^&\s\"]+", "token=***", fmt % args), flush=True)
 
     return Handler
 

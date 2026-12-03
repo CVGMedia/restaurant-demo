@@ -382,6 +382,8 @@ def page_client(conn, info, client_id: str, base_url: str) -> str:
              f'<tr><th>Quotes: BCC address</th><td><code>offerte+{e(p.id)}@{reply_domain}</code></td></tr>{demo_link}</table></div>')
     r = report.build(conn, client_id)
     rep = f'<div class="card"><h2>Report (last 30 days)</h2><pre>{e(report.render_text(r))}</pre></div>'
+    rotate = button_form(f"/admin/clients/{p.id}/token", "New token", "secondary",
+                         "The old token stops working immediately. Update the link in Netlify (and other forms) after this. Continue?")
     toggle = button_form(f"/admin/clients/{p.id}/active", "Pause client" if row["active"] else "Activate client",
                          "danger" if row["active"] else "secondary",
                          "Pausing stops all replies and follow-ups for this client. Continue?" if row["active"] else "")
@@ -392,7 +394,8 @@ def page_client(conn, info, client_id: str, base_url: str) -> str:
     convos = f'<p><a href="/admin/conversations?client={quote(p.id)}">All conversations for this client →</a></p>'
     return (f'<p class="small"><a href="/admin/clients">← Clients</a></p><h1>{e(p.company)} '
             f'{"" if row["active"] else badge("stopped")}</h1>{convos}<div class="grid2"><div>{setup}{edit}</div>'
-            f'<div>{rep}<div class="card"><h2>Status</h2>{toggle}</div>{alerts_card(conn, client_id=p.id, limit=8)}</div></div>')
+            f'<div>{rep}<div class="card"><h2>Status</h2>{toggle}<p class="help" style="margin-top:14px">Token leaked '
+            f'(e.g. in a screenshot)? Make a new one:</p>{rotate}</div>{alerts_card(conn, client_id=p.id, limit=8)}</div></div>')
 
 
 def page_test(conn, info, q) -> str:
@@ -559,6 +562,11 @@ def _post(h, parts, q, form, conn, brain, sender, info) -> None:
                       "owner_name": "" if d["owner_name"] == "TODO" else d["owner_name"]})
             return respond_html(h, 200, layout("Add client", client_form(d, questions), "clients", info,
                                                msg="Draft ready. Check every field, then save."))
+
+        if len(parts) == 3 and parts[0] == "clients" and parts[2] == "token":
+            engine.rotate_token(conn, parts[1])
+            return redirect(h, f"/admin/clients/{parts[1]}",
+                            "New token made. Copy the new full link and paste it in Netlify (Forms → Notifications).")
 
         if len(parts) == 3 and parts[0] == "clients" and parts[2] == "active":
             conn.execute("UPDATE clients SET active=1-active WHERE id=?", (parts[1],))

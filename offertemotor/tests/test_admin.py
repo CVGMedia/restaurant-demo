@@ -139,6 +139,15 @@ class AdminTest(unittest.TestCase):
     def auth(self):
         return {"Authorization": "Basic " + base64.b64encode(b"x:pw").decode()}
 
+    def test_rotate_token(self):
+        self.req("/admin/test/example-client", {})
+        conn = db.connect(self.path)
+        old = conn.execute("SELECT api_token FROM clients WHERE id='voorbeeld-warmtepompen'").fetchone()[0]
+        self.req("/admin/clients/voorbeeld-warmtepompen/token", {})
+        new = db.connect(self.path).execute("SELECT api_token FROM clients WHERE id='voorbeeld-warmtepompen'").fetchone()[0]
+        self.assertNotEqual(old, new)
+        self.assertIn(new, self.req("/admin/clients/voorbeeld-warmtepompen")[1])
+
     def test_csrf_required(self):
         code, _, h = self.req("/admin/test/example-client", {"csrf": "wrong"}, csrf=False)
         self.assertEqual(code, 303)

@@ -50,6 +50,15 @@ def load_profile(conn: sqlite3.Connection, client_id: str) -> ClientProfile:
     return ClientProfile.model_validate_json(row["profile_json"])
 
 
+def rotate_token(conn: sqlite3.Connection, client_id: str) -> str:
+    """Issue a new API token (the old one stops working immediately)."""
+    token = secrets.token_urlsafe(24)
+    if conn.execute("UPDATE clients SET api_token=? WHERE id=?", (token, client_id)).rowcount != 1:
+        raise KeyError(f"unknown client {client_id}")
+    conn.commit()
+    return token
+
+
 def check_token(conn: sqlite3.Connection, client_id: str, token: str) -> bool:
     row = conn.execute("SELECT api_token FROM clients WHERE id=?", (client_id,)).fetchone()
     return row is not None and secrets.compare_digest(row["api_token"], token or "")
