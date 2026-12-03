@@ -329,7 +329,11 @@ def client_form(d: dict, open_questions: list[str] | None = None, error: str = "
              f'<label>Owner email</label><input name="owner_email" type="email" value="{e(d.get("owner_email", ""))}" required>'
              f'<div class="actions"><button class="secondary">Draft from website</button></div></form></div>') if draft_ok else ""
     err = f'<div class="flash error">{e(error)}</div>' if error else ""
-    return (f'<p class="small"><a href="/admin/clients">← Clients</a></p><h1>Add client</h1>{err}{draft}{qs}'
+    importer = (f'<details class="card"><summary>Or paste a ready-made profile (JSON)</summary>'
+                f'<form method="post" action="/admin/clients/import" style="margin-top:12px">{csrf_field()}'
+                f'<textarea name="profile" class="mono" style="min-height:220px" placeholder="{{ &quot;id&quot;: ... }}"></textarea>'
+                f'<div class="actions"><button class="secondary">Import profile</button></div></form></details>')
+    return (f'<p class="small"><a href="/admin/clients">← Clients</a></p><h1>Add client</h1>{err}{draft}{importer}{qs}'
             f'<form class="card" method="post" action="/admin/clients/new">{csrf_field()}'
             + field("id", "Short id", "Lowercase, no spaces, e.g. <code>dakwerken-peeters</code>. Start with <code>demo-</code> for a sales-call demo.")
             + field("company", "Company name") + field("trade", "What they do", "e.g. warmtepompen en zonnepanelen")
@@ -372,6 +376,9 @@ def page_client(conn, info, client_id: str, base_url: str) -> str:
              f'<tr><th>Website form sends to</th><td><code>POST {e(base_url)}/webhook/lead/{e(p.id)}</code></td></tr>'
              f'<tr><th>Header</th><td><code>X-Api-Token</code>: <details style="display:inline"><summary>show token</summary>'
              f'<code>{e(row["api_token"])}</code></details></td></tr>'
+             f'<tr><th>Netlify form / form tools</th><td><details><summary>show full link (contains the token)</summary>'
+             f'<code>{e(base_url)}/webhook/form/{e(p.id)}?token={e(row["api_token"])}</code>'
+             f'<div class="help">Netlify: Forms → Notifications → Outgoing webhook → paste this as URL.</div></details></td></tr>'
              f'<tr><th>Quotes: BCC address</th><td><code>offerte+{e(p.id)}@{reply_domain}</code></td></tr>{demo_link}</table></div>')
     r = report.build(conn, client_id)
     rep = f'<div class="card"><h2>Report (last 30 days)</h2><pre>{e(report.render_text(r))}</pre></div>'
@@ -524,6 +531,18 @@ def _post(h, parts, q, form, conn, brain, sender, info) -> None:
                                                                               draft_ok=info["claude"]), "clients", info))
             engine.add_client(conn, profile)
             return redirect(h, f"/admin/clients/{profile.id}", "Client added. Connect their form with the details below.")
+
+        if parts == ["clients", "import"]:
+            try:
+                profile = ClientProfile.model_validate_json(form.get("profile", ""))
+            except ValidationError as ex:
+                return redirect(h, "/admin/clients/new", err=f"Not imported: {_nice(ex)}")
+            if not profile.id or not all(ch.isalnum() or ch == "-" for ch in profile.id):
+                return redirect(h, "/admin/clients/new", err="Not imported: the id may only use letters, digits and '-'.")
+            if _client_exists(conn, profile.id):
+                return redirect(h, "/admin/clients/new", err=f"Not imported: a client '{profile.id}' already exists.")
+            engine.add_client(conn, profile)
+            return redirect(h, f"/admin/clients/{profile.id}", "Profile imported. Connect the form with the details below.")
 
         if parts == ["clients", "draft"]:
             from .onboarding import draft_profile, fetch_text

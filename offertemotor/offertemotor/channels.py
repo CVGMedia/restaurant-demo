@@ -37,7 +37,7 @@ class LiveSender:
 
     SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASS, SMTP_FROM,
     REPLY_DOMAIN       -> Reply-To becomes reply+<contact_id>@REPLY_DOMAIN so inbound parsing
-                          knows which conversation a reply belongs to
+                          knows which conversation a reply belongs to. Not set: replies go to the owner.
     WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_API_VERSION (default v21.0)
     """
 
@@ -50,7 +50,9 @@ class LiveSender:
         else:
             what = "Uw offerte" if contact["kind"] == "quote" else "Uw aanvraag"
             self._email(contact["email"], f"{what} bij {profile.company}", body,
-                        reply_to=f"reply+{contact['id']}@{self.env['REPLY_DOMAIN']}",
+                        # With inbound email routing: replies come back to the app. Without: to the owner.
+                        reply_to=(f"reply+{contact['id']}@{self.env['REPLY_DOMAIN']}"
+                                  if self.env.get("REPLY_DOMAIN") else profile.owner_email),
                         from_name=profile.company)
 
     def notify_owner(self, profile: ClientProfile, subject: str, body: str, attachments=None) -> None:

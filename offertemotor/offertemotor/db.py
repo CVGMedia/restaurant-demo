@@ -46,6 +46,10 @@ CREATE TABLE IF NOT EXISTS alerts (
     body       TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,                    -- e.g. 'reports-2027-01' once those reports went out
+    value TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_contacts_due ON contacts(next_action_at, status);
 """
 

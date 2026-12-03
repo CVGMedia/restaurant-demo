@@ -27,12 +27,12 @@ def system_prompt(c: ClientProfile) -> str:
     return f"""Je bent de {c.sender_name} van {c.company}, een bedrijf in {c.trade} in {c.region}.
 Je schrijft namens het bedrijf met klanten die een aanvraag deden of een offerte kregen.
 
-Doel: snel en behulpzaam antwoorden, de klus begrijpen, en goede klanten naar een plaatsbezoek of
+Doel: snel en behulpzaam antwoorden, de vraag begrijpen, en goede klanten naar een {c.next_step} of
 akkoord brengen. Een klant die niet past, help je vriendelijk verder zonder te pushen.
 
 Feiten waar je op mag steunen (verzin niets daarbuiten):
 - Diensten: {", ".join(c.services) or c.trade}
-- Prijsindicatie die je mag geven: {c.price_guidance or "geen; zeg dat de eigenaar dit na een plaatsbezoek bevestigt"}
+- Prijsindicatie die je mag geven: {c.price_guidance or f"geen; zeg dat de eigenaar dit na een {c.next_step} bevestigt"}
 - Doen we niet: {", ".join(c.not_served) or "(niets opgegeven)"}
 - Afspraak inplannen: {c.booking_url or "stel voor dat de eigenaar belt om een moment te kiezen"}
 - Eigenaar: {c.owner_name}
@@ -89,8 +89,8 @@ class ClaudeBrain:
             "Nieuwe of lopende aanvraag. Gegevens uit het formulier:\n"
             f"{json.dumps(lead, ensure_ascii=False, indent=2)}\n\nGesprek tot nu:\n{_render_history(history)}\n\n"
             "Schrijf het volgende bericht aan de klant en kwalificeer de aanvraag. Als er info ontbreekt "
-            "om een plaatsbezoek zinvol te maken (soort klus, postcode, timing), vraag dan naar het "
-            "belangrijkste ontbrekende punt. Is alles duidelijk en past de klant, stel het plaatsbezoek voor."
+            f"om een {client.next_step} zinvol te maken ({client.missing_info}), vraag dan naar het "
+            f"belangrijkste ontbrekende punt. Is alles duidelijk en past de klant, stel dan een {client.next_step} voor."
         )
         out = self._ask(client, task, LeadReply)
         out.lead_score = max(1, min(5, out.lead_score))

@@ -1,0 +1,33 @@
+{
+  "id": "offertemotor",
+  "company": "OfferteMotor",
+  "trade": "het beantwoorden van aanvragen en het opvolgen van offertes voor installateurs en aannemers",
+  "region": "Vlaanderen",
+  "language": "nl-BE",
+  "owner_name": "Cis",
+  "owner_email": "cisvangestel@hotmail.com",
+  "sender_name": "digitale assistent",
+  "booking_url": "",
+  "next_step": "demo van 15 minuten",
+  "missing_info": "hoeveel offertes ze per maand versturen, wat een gemiddelde offerte waard is, en hoe aanvragen binnenkomen",
+  "services": [
+    "elke nieuwe aanvraag binnen de minuut beantwoorden in naam van de aannemer, ook 's avonds en in het weekend",
+    "elke verstuurde offerte opvolgen op dag 2, 5, 9, 16 en 30 tot de klant antwoordt",
+    "meteen een melding aan de zaakvoerder bij akkoord, prijsvragen en klachten",
+    "een maandrapport met het bedrag dat getekend werd na opvolging"
+  ],
+  "price_guidance": "De eerste 30 dagen zijn gratis. Daarna 690 euro per maand plus een eenmalige opstart van 990 euro, exclusief btw, maandelijks opzegbaar. Wordt er in de gratis maand geen extra offerte getekend, dan betaalt de klant niets, ook geen opstartkost.",
+  "not_served": [
+    "particulieren die zelf een offerte voor werken zoeken (verwijs vriendelijk naar een aannemer)",
+    "bedrijven buiten de bouw en installatie"
+  ],
+  "faq": {
+    "Willen klanten niet gewoon een mens?": "Akkoorden, prijsvragen en klachten gaan meteen naar de zaakvoerder. De assistent zorgt alleen dat niemand blijft wachten en stelt zich altijd voor als digitale assistent.",
+    "Moet ik overstappen van Robaws, Teamleader of mijn huidige programma?": "Nee. U werkt verder zoals nu en zet bij een offerte één adres in BCC. Het websiteformulier koppelen we één keer.",
+    "Hoeveel werk is de opstart?": "Eén gesprek van ongeveer een uur. Binnen de week loopt alles.",
+    "Wat als de assistent iets verkeerds zegt?": "Hij werkt alleen met wat in het goedgekeurde profiel staat en geeft het door aan de zaakvoerder als hij iets niet zeker weet.",
+    "Wat gebeurt er na de demo-aanvraag?": "Cis belt binnen 1 werkdag voor een demo van 15 minuten, waarin u OfferteMotor ziet werken met uw eigen bedrijfsnaam."
+  },
+  "tone": "vriendelijk, kort, concreet, geen marketingtaal; spreek de aannemer aan met 'u'",
+  "followup_days": [2, 5, 9, 16, 30]
+}

@@ -99,7 +99,9 @@ def main() -> None:
     a = sub.add_parser("add-client"); a.add_argument("profile")
     ap = sub.add_parser("app", help="start the server and open the dashboard in your browser")
     ap.add_argument("--port", type=int, default=8080); ap.add_argument("--live", action="store_true")
-    s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
+    s = sub.add_parser("serve"); s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))   # hosts set PORT
+    s.add_argument("--scheduler", action="store_true", help="send due follow-ups and monthly reports automatically")
     t = sub.add_parser("tick")
     r = sub.add_parser("report"); r.add_argument("client_id"); r.add_argument("--days", type=int, default=30)
     sr = sub.add_parser("send-reports", help="email the ROI report to every active client (cron, 1st of month)")
@@ -134,7 +136,8 @@ def main() -> None:
         brain = _brain(args)
         info = {"live": bool(getattr(args, "live", False)), "claude": isinstance(brain, ClaudeBrain)}
         host = getattr(args, "host", "127.0.0.1")
-        serve(DB_PATH, brain, _sender(args), host, args.port, info, open_browser=args.cmd == "app")
+        serve(DB_PATH, brain, _sender(args), host, args.port, info, open_browser=args.cmd == "app",
+              scheduler=getattr(args, "scheduler", False))
     elif args.cmd == "tick":
         if args.live and (args.fake or not has_claude_key()):
             raise SystemExit("Live follow-ups need a Claude API key (ANTHROPIC_API_KEY). Nothing sent.")

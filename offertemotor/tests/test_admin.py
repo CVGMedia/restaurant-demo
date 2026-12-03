@@ -115,6 +115,16 @@ class AdminTest(unittest.TestCase):
         self.req("/admin/clients/voorbeeld-warmtepompen/active", {})          # reactivate
         self.assertIn("Pause client", self.req("/admin/clients/voorbeeld-warmtepompen")[1])
 
+    def test_import_profile_json(self):
+        own = (ROOT / "examples" / "offertemotor.json").read_text()
+        code, _, h = self.req("/admin/clients/import", {"profile": own})
+        self.assertEqual(code, 303)
+        self.assertIn("/admin/clients/offertemotor", h["Location"])
+        page = self.req("/admin/clients/offertemotor")[1]
+        self.assertIn("webhook/lead/offertemotor", page)
+        code, _, h = self.req("/admin/clients/import", {"profile": "{broken"})
+        self.assertIn("err=", h["Location"])
+
     def test_csrf_required(self):
         code, _, h = self.req("/admin/test/example-client", {"csrf": "wrong"}, csrf=False)
         self.assertEqual(code, 303)

@@ -325,6 +325,38 @@ def _log_ai_error(where: str, contact_id: int, error: Exception) -> None:
     print(f"[ai-error] {where} contact={contact_id}: {type(error).__name__}: {error}", flush=True)
 
 
+# Field names used by website forms (our own Netlify form is Dutch) -> lead keys.
+_FORM_FIELDS = {
+    "name": ("name", "naam", "voornaam"), "email": ("email", "e-mail", "mail"),
+    "phone": ("phone", "telefoon", "tel", "gsm"), "postcode": ("postcode", "zip"),
+    "message": ("message", "bericht", "vraag", "opmerking"),
+}
+
+
+def lead_from_form(data: dict) -> dict:
+    """Turn any website-form payload (e.g. a Netlify form notification) into a lead.
+
+    Known fields are mapped; everything else (company, trade, ...) is kept and added to the message,
+    so the assistant sees all of it.
+    """
+    fields = data.get("data") if isinstance(data.get("data"), dict) else data
+    fields = {str(k).lower(): ("" if v is None else str(v)).strip() for k, v in fields.items()}
+    skip = {"form-name", "ip", "user_agent", "referrer", "website", "csrf"}
+    lead, used = {}, set()
+    for key, names in _FORM_FIELDS.items():
+        for n in names:
+            if fields.get(n):
+                lead[key] = fields[n]
+                used.add(n)
+                break
+    extra = [f"{k}: {v}" for k, v in fields.items() if v and k not in used and k not in skip]
+    if extra:
+        lead["message"] = (lead.get("message", "") + "\n" + "\n".join(extra)).strip()
+    if not lead.get("message"):
+        lead["message"] = "(formulier zonder bericht)"
+    return lead
+
+
 def mark_outcome(conn, contact_id: int, outcome: str) -> None:
     """Contractor reports the result: 'won' or 'lost'."""
     if outcome not in ("won", "lost"):

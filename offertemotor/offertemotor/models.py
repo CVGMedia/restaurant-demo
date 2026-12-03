@@ -18,6 +18,8 @@ class ClientProfile(BaseModel):
     owner_email: str
     sender_name: str = "digitale assistent"     # AI Act: messages say they come from an AI assistant
     booking_url: str = ""                       # Cal.com / Calendly link for site visits
+    next_step: str = "plaatsbezoek"             # what the assistant steers towards (e.g. "demo van 15 minuten")
+    missing_info: str = "soort klus, postcode, timing"   # what it asks for when a request is too vague
     services: list[str] = Field(default_factory=list)
     price_guidance: str = ""                    # what the AI may say about price ranges
     not_served: list[str] = Field(default_factory=list)  # jobs/regions to politely decline

@@ -1,6 +1,8 @@
 """Tiny HTTP API (stdlib only). Put it behind Caddy/nginx for HTTPS.
 
 POST /webhook/lead/<client_id>     JSON form fields: name, email, phone, postcode, message, whatsapp_optin
+POST /webhook/form/<client_id>?token=...   any website-form payload (e.g. Netlify outgoing webhook);
+                                   Dutch or English field names, extra fields go into the message
 POST /webhook/quote/<client_id>    JSON: name, email, phone, reference, value, description, sent_at, channel
 POST /webhook/reply/<client_id>    JSON: contact_id, body        (from inbound-email parser / WhatsApp relay)
 POST /webhook/outcome/<client_id>  JSON: contact_id, outcome ('won'|'lost')
@@ -18,8 +20,10 @@ import json
 import os
 import secrets
 import threading
+import time
 import traceback
 from contextlib import closing
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -46,8 +50,8 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
             parts = urlparse(self.path).path.strip("/").split("/")
             return parts
 
-        def _authorised(self, conn, client_id: str) -> bool:
-            return engine.check_token(conn, client_id, self.headers.get("X-Api-Token", ""))
+        def _authorised(self, conn, client_id: str, token: str = "") -> bool:
+            return engine.check_token(conn, client_id, self.headers.get("X-Api-Token", "") or token)
 
         def _admin(self, method: str):
             with _lock, closing(db.connect(db_path)) as conn:
@@ -103,6 +107,8 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
             if len(parts) != 3 or parts[0] != "webhook":
                 return self._reply(404, {"error": "not found"})
             kind, client_id = parts[1], parts[2]
+            # Form services (e.g. Netlify outgoing webhooks) cannot set headers: token may come in the URL.
+            token_in_url = parse_qs(urlparse(self.path).query).get("token", [""])[0]
             try:
                 body = self._read_json()
                 if not isinstance(body, dict):
@@ -110,11 +116,13 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
             except (ValueError, json.JSONDecodeError) as e:
                 return self._reply(400, {"error": f"invalid json: {e}"})
             with _lock, closing(db.connect(db_path)) as conn:
-                if not self._authorised(conn, client_id):
+                if not self._authorised(conn, client_id, token_in_url):
                     return self._reply(401, {"error": "unauthorised"})
                 try:
                     if kind == "lead":
                         cid = engine.handle_new_lead(conn, brain, sender, client_id, body)
+                    elif kind == "form":       # any website form, e.g. Netlify form notification
+                        cid = engine.handle_new_lead(conn, brain, sender, client_id, engine.lead_from_form(body))
                     elif kind == "quote":
                         cid = engine.register_quote(conn, client_id, body)
                     elif kind in ("reply", "outcome"):
@@ -178,9 +186,47 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
     return Handler
 
 
+TICK_SECONDS = 15 * 60
+
+
+def scheduler_step(db_path: str, brain, sender, now: datetime, last_tick: float, monotonic_now: float) -> float:
+    """One scheduler pass. Returns the (possibly updated) time of the last tick.
+
+    - every 15 minutes: send due follow-ups (engine.tick applies the Mon-Sat 08-20 sending hours)
+    - on the 1st of the month from 08:00 Brussels time: send the monthly reports, once
+    """
+    with _lock, closing(db.connect(db_path)) as conn:
+        if monotonic_now - last_tick >= TICK_SECONDS:
+            sent = engine.tick(conn, brain, sender, now=now)
+            if sent:
+                print(f"[scheduler] sent {sent} follow-up(s)", flush=True)
+            last_tick = monotonic_now
+        local = now.astimezone(engine.LOCAL_TZ)
+        key = f"reports-{local:%Y-%m}"
+        if local.day == 1 and local.hour >= 8 and not conn.execute("SELECT 1 FROM meta WHERE key=?", (key,)).fetchone():
+            n = report.send_all(conn, sender)
+            conn.execute("INSERT INTO meta (key, value) VALUES (?, ?)", (key, now.isoformat(timespec="seconds")))
+            conn.commit()
+            print(f"[scheduler] sent {n} monthly report(s)", flush=True)
+    return last_tick
+
+
+def _run_scheduler(db_path: str, brain, sender, stop: threading.Event) -> None:
+    last_tick = -TICK_SECONDS
+    while not stop.wait(60):
+        try:
+            last_tick = scheduler_step(db_path, brain, sender, datetime.now(timezone.utc), last_tick, time.monotonic())
+        except Exception:  # never let the scheduler die; try again next minute
+            traceback.print_exc()
+
+
 def serve(db_path: str, brain, sender, host: str = "127.0.0.1", port: int = 8080, info: dict | None = None,
-          open_browser: bool = False) -> None:
+          open_browser: bool = False, scheduler: bool = False) -> None:
     httpd = ThreadingHTTPServer((host, port), make_handler(db_path, brain, sender, info))
+    if scheduler:
+        threading.Thread(target=_run_scheduler, args=(db_path, brain, sender, threading.Event()),
+                         daemon=True, name="scheduler").start()
+        print("Scheduler on: follow-ups every 15 minutes, monthly reports on the 1st.")
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '') else host}:{port}/admin"
     print(f"OfferteMotor is running. Dashboard: {url}")
     print("Keep this window open. Press Ctrl+C to stop.")
