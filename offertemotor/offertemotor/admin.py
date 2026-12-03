@@ -466,7 +466,9 @@ def handle(h, method: str, conn, brain, sender, info: dict) -> None:
     url = urlparse(h.path)
     parts = url.path.strip("/").split("/")[1:]            # without leading 'admin'
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
-    base_url = os.environ.get("PUBLIC_URL") or f"http://{h.headers.get('Host', '127.0.0.1:8080')}"
+    # Behind a host like Render, HTTPS ends at their proxy: X-Forwarded-Proto tells the real scheme.
+    scheme = (h.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+    base_url = (os.environ.get("PUBLIC_URL") or f"{scheme}://{h.headers.get('Host', '127.0.0.1:8080')}").rstrip("/")
 
     if method == "POST":
         length = min(int(h.headers.get("Content-Length", "0")), 200_000)

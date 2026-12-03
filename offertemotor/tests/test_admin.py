@@ -125,6 +125,20 @@ class AdminTest(unittest.TestCase):
         code, _, h = self.req("/admin/clients/import", {"profile": "{broken"})
         self.assertIn("err=", h["Location"])
 
+    def test_links_use_https_behind_proxy(self):
+        os.environ["ADMIN_PASSWORD"] = "pw"
+        try:
+            self.req("/admin/test/example-client", {}, headers=self.auth())
+            page = self.req("/admin/clients/voorbeeld-warmtepompen",
+                            headers={**self.auth(), "X-Forwarded-Proto": "https", "X-Forwarded-For": "1.2.3.4",
+                                     "Host": "offertemotor-app.onrender.com"})[1]
+            self.assertIn("https://offertemotor-app.onrender.com/webhook/form/voorbeeld-warmtepompen?token=", page)
+        finally:
+            os.environ.pop("ADMIN_PASSWORD")
+
+    def auth(self):
+        return {"Authorization": "Basic " + base64.b64encode(b"x:pw").decode()}
+
     def test_csrf_required(self):
         code, _, h = self.req("/admin/test/example-client", {"csrf": "wrong"}, csrf=False)
         self.assertEqual(code, 303)

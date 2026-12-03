@@ -180,8 +180,9 @@ def make_handler(db_path: str, brain, sender, info: dict | None = None):
                     return self._reply(500, {"error": f"{type(e).__name__}"})
             self._reply(200, result)
 
-        def log_message(self, fmt, *args):  # quieter logs
-            print("[http]", fmt % args)
+        def log_message(self, fmt, *args):  # quieter logs; skip the host's health checks
+            if self.path != "/health":
+                print("[http]", fmt % args, flush=True)
 
     return Handler
 
