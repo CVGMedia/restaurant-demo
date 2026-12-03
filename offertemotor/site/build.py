@@ -6,7 +6,7 @@
      "WHATSAPP_NUMMER": "32470123456"      (country code, no + and no spaces)
      "DATUM": "2 december 2026"
 2. Run:  python build.py
-3. Upload the folder  dist  to Netlify (see README.md).
+3. Upload the file  offertemotor-site.zip  to Netlify: Drop new files, then Publish (see README.md).
 
 The build stops if a value is still empty, so the live site never shows [[PLACEHOLDERS]].
 """
@@ -15,10 +15,12 @@ import json
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DIST = HERE / "dist"
+ZIP = HERE / "offertemotor-site.zip"
 COPY = ["styles.css", "favicon.svg", "robots.txt", "sitemap.xml", "netlify.toml", "fonts"]
 PAGES = ["index.html", "privacy.html", "bedankt.html"]
 
@@ -63,7 +65,12 @@ def main() -> None:
         if left:
             sys.exit(f"{page} still has unknown placeholders: {', '.join(left)}")
         (DIST / page).write_text(text, encoding="utf-8")
-    print(f"Done. Upload the folder {DIST} to Netlify.")
+    # Zip with forward slashes inside (Windows PowerShell 5.1 writes backslashes, which Netlify rejects).
+    with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(DIST.rglob("*")):
+            if f.is_file():
+                z.write(f, f.relative_to(DIST).as_posix())
+    print(f"Done. Upload this file to Netlify (Drop new files): {ZIP}")
 
 
 if __name__ == "__main__":
