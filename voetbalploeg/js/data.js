@@ -3,12 +3,12 @@
    Naam, wedstrijden, uitslagen, merch en sponsorpakketten.
    ========================================================= */
 window.CLUB = {
-  naam: "Café FC Heultje",          // TIJDELIJK: vervang door de echte ploegnaam
-  korteNaam: "FC Heultje",
+  naam: "Peleton United",          
+  korteNaam: "Peleton United",
   gemeente: "Heultje (Westerlo)",
   opgericht: 2026,
   stamcafe: "Ons stamcafé (naam volgt)",
-  email: "info@fcheultje.be",        // TIJDELIJK
+  email: "info@peletonunited.be",        // TIJDELIJK
   telefoon: "+32 4xx xx xx xx",       // TIJDELIJK
   instagram: "https://instagram.com/",
   facebook: "https://facebook.com/",
