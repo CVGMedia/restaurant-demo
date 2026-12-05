@@ -9,7 +9,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import db
+from . import db, emailfmt
 from .ai import Brain, RefusedError
 from .models import ClientProfile
 
@@ -158,22 +158,9 @@ def actual_send_time(due: datetime) -> datetime:
     return due
 
 
-_CLOSING = r"(?:met\s+)?(?:vriendelijke|beste|hartelijke)\s+groet(?:en)?|groeten"
-
-
 def finalize(profile: ClientProfile, body: str) -> str:
-    """Strip any sign-off the model wrote at the END of the message and add the standard signature.
-
-    Only trailing closings/signatures are removed, never content. The signature tells the
-    customer they are talking to a digital assistant (AI Act transparency).
-    """
-    sig = re.escape(f"{profile.sender_name} van {profile.company}")
-    tail = re.compile(rf"(?:[\s,.\-]*(?:{_CLOSING}|{sig}))+[\s,.\-]*$", re.I)
-    text = body.strip()
-    stripped = tail.sub("", text)
-    if stripped != text and stripped and stripped[-1] not in ".!?":
-        stripped += "."
-    return f"{stripped or text}\n\n{profile.signature()}"
+    """The plain-text message as the customer receives it (closing + signature + footer added)."""
+    return emailfmt.render(profile, body)[0]
 
 
 def _handoff(conn, sender, profile, contact, subject: str, reason: str) -> None:
@@ -190,9 +177,9 @@ def _handoff(conn, sender, profile, contact, subject: str, reason: str) -> None:
 
 
 def _send(conn, sender, profile, contact, body: str) -> None:
-    body = finalize(profile, body)
-    sender.send(contact, profile, body)
-    db.add_message(conn, contact["id"], "out", body)
+    text, html_body = emailfmt.render(profile, body)
+    sender.send(contact, profile, text, html=html_body)
+    db.add_message(conn, contact["id"], "out", text)
     if contact["first_response_at"] is None:
         conn.execute("UPDATE contacts SET first_response_at=? WHERE id=?", (db.now_iso(), contact["id"]))
 

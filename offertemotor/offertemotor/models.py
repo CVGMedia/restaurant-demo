@@ -18,6 +18,10 @@ class ClientProfile(BaseModel):
     owner_email: str
     sender_name: str = "digitale assistent"     # AI Act: messages say they come from an AI assistant
     booking_url: str = ""                       # Cal.com / Calendly link for site visits
+    phone: str = ""                             # shown in the email signature
+    website: str = ""                           # shown in the email signature, e.g. "bedrijf.be"
+    brand_color: str = "#111111"                # header line and button colour in emails (#rrggbb)
+    logo_url: str = ""                          # optional logo at the top of emails (https://...)
     next_step: str = "plaatsbezoek"             # what the assistant steers towards (e.g. "demo van 15 minuten")
     missing_info: str = "soort klus, postcode, timing"   # what it asks for when a request is too vague
     services: list[str] = Field(default_factory=list)
@@ -30,7 +34,7 @@ class ClientProfile(BaseModel):
     quote_senders: list[str] = Field(default_factory=list)
 
     def signature(self) -> str:
-        return f"{self.sender_name[:1].upper()}{self.sender_name[1:]} van {self.company}"
+        return f"De {self.sender_name} van {self.company}"
 
     def may_log_quotes(self, sender: str) -> bool:
         allowed = {self.owner_email.lower(), *(s.lower() for s in self.quote_senders)}

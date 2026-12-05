@@ -8,6 +8,10 @@
   "owner_email": "cisvangestel@hotmail.com",
   "sender_name": "digitale assistent",
   "booking_url": "",
+  "phone": "+32 468 23 35 77",
+  "website": "offertemotor.com",
+  "brand_color": "#e8590c",
+  "logo_url": "",
   "next_step": "demo van 15 minuten",
   "missing_info": "hoeveel offertes ze per maand versturen, wat een gemiddelde offerte waard is, en hoe aanvragen binnenkomen",
   "services": [
@@ -29,5 +33,11 @@
     "Wat gebeurt er na de demo-aanvraag?": "Cis belt binnen 1 werkdag voor een demo van 15 minuten, waarin u OfferteMotor ziet werken met uw eigen bedrijfsnaam."
   },
   "tone": "vriendelijk, kort, concreet, geen marketingtaal; spreek de aannemer aan met 'u'",
-  "followup_days": [2, 5, 9, 16, 30]
+  "followup_days": [
+    2,
+    5,
+    9,
+    16,
+    30
+  ]
 }

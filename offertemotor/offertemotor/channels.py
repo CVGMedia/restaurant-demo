@@ -21,7 +21,7 @@ class ConsoleSender:
     def __init__(self):
         self.sent: list[tuple[str, str]] = []
 
-    def send(self, contact, profile: ClientProfile, body: str) -> None:
+    def send(self, contact, profile: ClientProfile, body: str, html: str | None = None) -> None:
         to = contact["email"] or contact["phone"] or "?"
         self.sent.append((to, body))
         print(f"\n--> [{contact['channel']}] to {to} ({profile.company})\n{body}\n")
@@ -44,7 +44,7 @@ class LiveSender:
     def __init__(self):
         self.env = os.environ
 
-    def send(self, contact, profile: ClientProfile, body: str) -> None:
+    def send(self, contact, profile: ClientProfile, body: str, html: str | None = None) -> None:
         if contact["channel"] == "whatsapp":
             self._whatsapp(contact["phone"], body)
         else:
@@ -53,14 +53,14 @@ class LiveSender:
                         # With inbound email routing: replies come back to the app. Without: to the owner.
                         reply_to=(f"reply+{contact['id']}@{self.env['REPLY_DOMAIN']}"
                                   if self.env.get("REPLY_DOMAIN") else profile.owner_email),
-                        from_name=profile.company)
+                        from_name=profile.company, html=html)
 
     def notify_owner(self, profile: ClientProfile, subject: str, body: str, attachments=None) -> None:
         self._email(profile.owner_email, f"[OfferteMotor] {subject}", body, from_name="OfferteMotor",
                     attachments=attachments)
 
     def _email(self, to: str, subject: str, body: str, reply_to: str | None = None,
-               from_name: str = "", attachments=None) -> None:
+               from_name: str = "", attachments=None, html: str | None = None) -> None:
         msg = EmailMessage()
         msg["From"] = f"{from_name} <{self.env['SMTP_FROM']}>" if from_name else self.env["SMTP_FROM"]
         msg["To"] = to
@@ -70,6 +70,8 @@ class LiveSender:
         if reply_to:
             msg["Reply-To"] = reply_to
         msg.set_content(body)
+        if html:
+            msg.add_alternative(html, subtype="html")   # designed version; plain text stays as fallback
         for filename, content_type, data in attachments or []:
             maintype, _, subtype = content_type.partition("/")
             msg.add_attachment(data, maintype=maintype or "application", subtype=subtype or "octet-stream",

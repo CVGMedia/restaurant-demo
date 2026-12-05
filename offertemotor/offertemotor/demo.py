@@ -27,7 +27,7 @@ class CaptureSender:
         self.customer: list[str] = []
         self.owner: list[str] = []
 
-    def send(self, contact, profile, body):
+    def send(self, contact, profile, body, html=None):
         self.customer.append(body)
 
     def notify_owner(self, profile, subject, body, attachments=None):
