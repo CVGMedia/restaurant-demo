@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pé De Ramenwasser — Glazenwasser in Laakdal en omgeving</title>
+  <meta name="description" content="Pé De Ramenwasser uit Laakdal: ramen wassen binnen en buiten, veranda's, zonnepanelen, dakgoten en rolluiken. Actief in Laakdal, Meerhout, Tessenderlo, Ham, Pelt, Mol en Deurne (Diest). Vraag gratis een prijs aan." />
+  <link rel="icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --ink: #0d0f12;
+      --ink-soft: #3b4048;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --bg: #ffffff;
+      --bg-soft: #f3f7fb;
+      --sky: #1e88e5;
+      --sky-dark: #1565c0;
+      --sky-light: #e3f1fd;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Poppins', system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; }
+    .container { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+    section { padding: 5.5rem 0; }
+    .eyebrow {
+      display: inline-block;
+      font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--sky-dark);
+      margin-bottom: .75rem;
+    }
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -.01em; }
+    h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 700; margin-bottom: 1rem; }
+    .lead { color: var(--ink-soft); font-size: 1.08rem; max-width: 60ch; }
+    .section-head { margin-bottom: 3rem; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: .55rem;
+      padding: .9rem 1.5rem; border-radius: 999px;
+      font: inherit; font-weight: 600; font-size: 1rem;
+      text-decoration: none; cursor: pointer; border: 2px solid transparent;
+      transition: background .2s, color .2s, border-color .2s, transform .2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--ink); color: #fff; }
+    .btn-primary:hover { background: var(--sky-dark); }
+    .btn-ghost { border-color: var(--ink); color: var(--ink); background: transparent; }
+    .btn-ghost:hover { background: var(--ink); color: #fff; }
+    .btn svg { width: 1.15em; height: 1.15em; }
+
+    /* ---------- Header ---------- */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+    .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+    .brand img { height: 40px; width: auto; }
+    .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
+    .nav-links a { text-decoration: none; font-weight: 500; color: var(--ink-soft); }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-phone { font-weight: 700 !important; color: var(--ink) !important; }
+    .menu-btn { display: none; background: none; border: 0; cursor: pointer; padding: .5rem; }
+    .menu-btn span { display: block; width: 24px; height: 2px; background: var(--ink); margin: 5px 0; transition: .25s; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 85% 20%, var(--sky-light) 0, transparent 45%),
+        linear-gradient(180deg, #fff 0%, var(--bg-soft) 100%);
+      padding: 5rem 0 6rem;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: center; }
+    .hero h1 { font-size: clamp(2.3rem, 5.2vw, 3.8rem); font-weight: 800; margin-bottom: 1.25rem; }
+    .hero h1 em { font-style: normal; color: var(--sky-dark); }
+    .hero .lead { margin-bottom: 2rem; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 2.2rem; }
+    .hero-points { display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; list-style: none; color: var(--ink-soft); font-weight: 500; font-size: .95rem; }
+    .hero-points li::before { content: "✓"; color: var(--sky-dark); font-weight: 700; margin-right: .45rem; }
+    .hero-logo {
+      background: #fff; border-radius: 28px; padding: 2.5rem;
+      box-shadow: 0 30px 60px -25px rgba(13,15,18,.25), 0 0 0 1px var(--line);
+      position: relative;
+    }
+    .hero-logo::after {
+      content: ""; position: absolute; inset: auto -18px -18px auto; width: 120px; height: 120px;
+      border-radius: 24px; background: var(--sky); opacity: .12; z-index: -1;
+    }
+    .sparkle { position: absolute; color: var(--sky); opacity: .5; animation: twinkle 3s ease-in-out infinite; }
+    .sparkle.s1 { top: 12%; left: 6%; font-size: 1.4rem; }
+    .sparkle.s2 { bottom: 14%; left: 46%; font-size: 1rem; animation-delay: 1s; }
+    .sparkle.s3 { top: 18%; right: 4%; font-size: 1.1rem; animation-delay: 2s; }
+    @keyframes twinkle { 0%,100% { opacity: .15; transform: scale(.8); } 50% { opacity: .7; transform: scale(1.1); } }
+
+    /* ---------- Services ---------- */
+    .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.8rem; transition: transform .25s, box-shadow .25s, border-color .25s;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -24px rgba(13,15,18,.3); border-color: transparent; }
+    .card .icon {
+      width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center;
+      background: var(--ink); color: #fff; margin-bottom: 1.2rem;
+    }
+    .card .icon svg { width: 28px; height: 28px; }
+    .card h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: .5rem; }
+    .card p { color: var(--muted); font-size: .95rem; }
+
+    /* ---------- Why ---------- */
+    .why { background: var(--ink); color: #fff; }
+    .why .eyebrow { color: #90caf9; }
+    .why .lead { color: #c7ccd4; }
+    .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; }
+    .why-item .num { font-size: 2.4rem; font-weight: 800; color: #90caf9; line-height: 1; margin-bottom: .6rem; }
+    .why-item h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: .35rem; }
+    .why-item p { color: #aab1bb; font-size: .95rem; }
+
+    /* ---------- Area ---------- */
+    .area { background: var(--bg-soft); }
+    .area-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3rem; align-items: center; }
+    .towns { display: flex; flex-wrap: wrap; gap: .7rem; margin: 2rem 0; list-style: none; }
+    .towns li {
+      display: inline-flex; align-items: center; gap: .45rem;
+      background: #fff; border: 1px solid var(--line); border-radius: 999px;
+      padding: .6rem 1.1rem; font-weight: 500;
+    }
+    .towns li svg { width: 16px; height: 16px; color: var(--sky-dark); }
+    .towns li.home { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .towns li.home svg { color: #90caf9; }
+    .area small { color: var(--muted); }
+    .map {
+      border-radius: 20px; overflow: hidden; border: 1px solid var(--line);
+      box-shadow: 0 30px 60px -30px rgba(13,15,18,.3); aspect-ratio: 4 / 3; background: #dde6ee;
+    }
+    .map iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* ---------- Contact ---------- */
+    .contact-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 3rem; align-items: start; }
+    .hero-grid > *, .area-grid > *, .contact-grid > * { min-width: 0; }
+    .contact-info { display: grid; gap: 1rem; margin-top: 2rem; }
+    .info-row {
+      display: flex; gap: 1rem; align-items: center; text-decoration: none;
+      padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: 14px; transition: border-color .2s, background .2s;
+    }
+    a.info-row:hover { border-color: var(--ink); background: var(--bg-soft); }
+    .info-row .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--sky-light); color: var(--sky-dark); display: grid; place-items: center; flex: none; }
+    .info-row .icon svg { width: 22px; height: 22px; }
+    .info-row small { display: block; color: var(--muted); font-size: .8rem; }
+    .info-row strong { font-weight: 600; }
+
+    form.quote {
+      background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 2.2rem;
+      box-shadow: 0 30px 60px -35px rgba(13,15,18,.3);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.1rem; }
+    .field { display: flex; flex-direction: column; gap: .4rem; }
+    .field.full { grid-column: 1 / -1; }
+    label, legend { font-weight: 600; font-size: .9rem; }
+    .req { color: var(--sky-dark); }
+    input, select, textarea {
+      font: inherit; font-size: .98rem; color: var(--ink);
+      padding: .8rem 1rem; border: 1.5px solid var(--line); border-radius: 12px; background: #fff;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 4px var(--sky-light); }
+    input, select, textarea { width: 100%; min-width: 0; }
+    .form-grid > *, fieldset { min-width: 0; }
+    .check input { width: 18px; }
+    textarea { resize: vertical; min-height: 110px; }
+    fieldset { border: 0; }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-top: .6rem; }
+    .check {
+      display: flex; align-items: center; gap: .6rem; cursor: pointer;
+      padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: 12px; font-weight: 500; font-size: .93rem;
+      transition: border-color .2s, background .2s;
+    }
+    .check input { width: 18px; height: 18px; accent-color: var(--ink); padding: 0; }
+    .check:has(input:checked) { border-color: var(--ink); background: var(--bg-soft); }
+    .form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+    .form-foot p { color: var(--muted); font-size: .85rem; max-width: 34ch; }
+    .error { color: #c62828; font-size: .85rem; display: none; }
+    .error.show { display: block; }
+    .success {
+      display: none; text-align: center; padding: 2rem 1rem;
+    }
+    .success.show { display: block; }
+    .success .tick { width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; margin: 0 auto 1rem; font-size: 2rem; }
+    .success h3 { font-size: 1.4rem; margin-bottom: .5rem; }
+    .success p { color: var(--ink-soft); margin-bottom: 1.2rem; }
+
+    /* ---------- Footer ---------- */
+    footer { background: var(--ink); color: #c7ccd4; padding: 3rem 0 2rem; font-size: .92rem; }
+    .foot-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem; align-items: center; }
+    footer .brand { color: #fff; }
+    footer .brand img { filter: invert(1); background: transparent; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: #fff; }
+    .foot-bottom { border-top: 1px solid #262a31; margin-top: 2rem; padding-top: 1.5rem; color: #7d8590; font-size: .82rem; }
+
+    /* Floating call button (mobile) */
+    .fab {
+      position: fixed; right: 1rem; bottom: 1rem; z-index: 60;
+      width: 58px; height: 58px; border-radius: 50%; background: var(--sky-dark); color: #fff;
+      display: none; place-items: center; box-shadow: 0 10px 25px rgba(21,101,192,.45);
+    }
+    .fab svg { width: 26px; height: 26px; }
+
+    /* Reveal */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .sparkle { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .hero-grid, .area-grid, .contact-grid { grid-template-columns: 1fr; }
+      .hero-logo { max-width: 420px; margin-inline: auto; order: -1; padding: 1.8rem; }
+      .hero { padding-top: 3rem; }
+    }
+    @media (max-width: 760px) {
+      section { padding: 4rem 0; }
+      .menu-btn { display: block; }
+      .nav-links {
+        position: absolute; top: 72px; left: 0; right: 0; flex-direction: column; gap: 0;
+        background: #fff; border-bottom: 1px solid var(--line); padding: .5rem 1.25rem 1rem;
+        display: none;
+      }
+      .nav-links.open { display: flex; }
+      .nav-links li { width: 100%; }
+      .nav-links a { display: block; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+      .nav-links li:last-child a { border-bottom: 0; }
+      .form-grid, .checks { grid-template-columns: 1fr; }
+      form.quote { padding: 1.5rem; }
+      .fab { display: grid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="container nav">
+      <a href="#top" class="brand" aria-label="Pé De Ramenwasser — naar boven">
+        <img src="icon.png" alt="" width="48" height="40" />
+        Pé De Ramenwasser
+      </a>
+      <button class="menu-btn" aria-label="Menu openen" aria-expanded="false" aria-controls="menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="menu">
+        <li><a href="#diensten">Diensten</a></li>
+        <li><a href="#regio">Werkgebied</a></li>
+        <li><a href="#contact">Prijsaanvraag</a></li>
+        <li><a href="tel:+32499419863" class="nav-phone">0499 41 98 63</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <span class="sparkle s1">✦</span><span class="sparkle s2">✦</span><span class="sparkle s3">✦</span>
+      <div class="container hero-grid">
+        <div class="reveal">
+          <span class="eyebrow">Glazenwasser uit Laakdal</span>
+          <h1>Kraaknette ramen,<br /><em>zonder zorgen.</em></h1>
+          <p class="lead">
+            Pé De Ramenwasser zorgt voor stralende ramen, binnen én buiten. Ook voor uw veranda,
+            zonnepanelen, dakgoten en rolluiken kan u bij ons terecht, in Laakdal en de ruime omgeving.
+          </p>
+          <div class="hero-cta">
+            <a href="#contact" class="btn btn-primary">
+              Gratis prijsaanvraag
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </a>
+            <a href="tel:+32499419863" class="btn btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+              0499 41 98 63
+            </a>
+          </div>
+          <ul class="hero-points">
+            <li>Binnen &amp; buiten</li>
+            <li>Vrijblijvende offerte</li>
+            <li>Lokaal en betrouwbaar</li>
+          </ul>
+        </div>
+        <div class="hero-logo reveal">
+          <img src="logo.png" alt="Logo Pé De Ramenwasser: silhouet van een glazenwasser voor een raam, telefoon 0499 419 863" width="637" height="576" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DIENSTEN ================= -->
+    <section id="diensten">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Wat ik doe</span>
+          <h2>Alles voor een propere woning, van dak tot raam</h2>
+          <p class="lead">Van een eenmalige poetsbeurt tot een vast abonnement: u kiest wat u nodig heeft, ik zorg voor het resultaat.</p>
+        </div>
+
+        <div class="services-grid">
+          <article class="card reveal">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M3 12h18"/><path d="M6.5 8.5l2-2M15.5 17.5l2-2"/></svg>
+            </div>
+            <h3>Ramen wassen binnen en buiten</h3>
+            <p>Streepvrij resultaat aan beide kanten, inclusief kaders en vensterbanken. Ook moeilijk bereikbare ramen.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l10-6 10 6"/><path d="M4 9v11h16V9"/><path d="M9 20v-7h6v7"/><path d="M4 13h5M15 13h5"/></svg>
+            </div>
+            <h3>Veranda's</h3>
+            <p>Glazen daken en wanden van uw veranda of serre worden weer helder. Groene aanslag en vuil verdwijnen.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l3-12h14l-3 12H4z"/><path d="M8.5 14h11M6 8l-1 0M12 8l-2 12M17 8l-2 12"/><circle cx="5" cy="4" r="1.5"/></svg>
+            </div>
+            <h3>Reiniging van zonnepanelen</h3>
+            <p>Vuile panelen leveren minder op. Een grondige, veilige reiniging houdt uw rendement op peil.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18"/><path d="M4 7v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7"/><path d="M18 12v8"/><path d="M15 20h6"/><path d="M8 4l1 3M14 3l-1 4"/></svg>
+            </div>
+            <h3>Dakgoten schoonmaken</h3>
+            <p>Bladeren, mos en vuil weg uit uw dakgoten, zodat regenwater vlot kan weglopen en u geen lekken krijgt.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12h14V7"/><path d="M5 10.5h14M5 14h14M5 17.5h14"/></svg>
+            </div>
+            <h3>Rolluiken kuisen</h3>
+            <p>Rolluiken en hun kasten worden grondig gereinigd. Ze zien er weer als nieuw uit en blijven langer goed werken.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WAAROM ================= -->
+    <section class="why">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Waarom Pé?</span>
+          <h2>Een vaste ramenwasser die u kent</h2>
+          <p class="lead">Geen groot bedrijf met wisselende ploegen, wel een vertrouwd gezicht uit de buurt dat zijn werk met zorg doet.</p>
+        </div>
+        <div class="why-grid">
+          <div class="why-item reveal"><div class="num">01</div><h3>Persoonlijk contact</h3><p>U belt of mailt rechtstreeks met de man die het werk doet.</p></div>
+          <div class="why-item reveal"><div class="num">02</div><h3>Afgewerkt resultaat</h3><p>Streepvrije ramen, propere kaders en een opgeruimde werkplek.</p></div>
+          <div class="why-item reveal"><div class="num">03</div><h3>Flexibel inplanbaar</h3><p>Eenmalig of op vaste tijdstippen, wanneer het u past.</p></div>
+          <div class="why-item reveal"><div class="num">04</div><h3>Duidelijke prijs</h3><p>U weet vooraf waar u aan toe bent, zonder verrassingen.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WERKGEBIED ================= -->
+    <section id="regio" class="area">
+      <div class="container area-grid">
+        <div class="reveal">
+          <span class="eyebrow">Werkgebied</span>
+          <h2>Actief in Laakdal en omgeving</h2>
+          <p class="lead">Vanuit Laakdal rij ik dagelijks naar klanten in de Kempen en het Hageland. U vindt me in deze gemeenten:</p>
+          <ul class="towns">
+            <li class="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Laakdal</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Meerhout</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Tessenderlo</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Ham</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Pelt</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Mol</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Deurne (Diest)</li>
+          </ul>
+          <small>Woont u net buiten deze regio? Neem gerust contact op, dan bekijken we samen de mogelijkheden.</small>
+        </div>
+        <div class="map reveal">
+          <iframe
+            title="Kaart: De Heuvels 30, 2430 Laakdal"
+            src="https://maps.google.com/maps?q=De%20Heuvels%2030%2C%202430%20Laakdal&z=10&output=embed"
+            loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section id="contact">
+      <div class="container contact-grid">
+        <div class="reveal">
+          <span class="eyebrow">Prijsaanvraag</span>
+          <h2>Vraag vrijblijvend een prijs</h2>
+          <p class="lead">Vul het formulier in en u krijgt zo snel mogelijk een prijs op maat. Liever meteen iemand aan de lijn? Bel gerust.</p>
+
+          <div class="contact-info">
+            <a class="info-row" href="tel:+32499419863">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>
+              <span><small>Bel of sms</small><strong>0499 41 98 63</strong></span>
+            </a>
+            <a class="info-row" href="https://wa.me/32499419863" target="_blank" rel="noopener">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></span>
+              <span><small>WhatsApp</small><strong>Stuur een bericht</strong></span>
+            </a>
+            <a class="info-row" href="https://www.google.com/maps/search/?api=1&query=De+Heuvels+30%2C+2430+Laakdal" target="_blank" rel="noopener">
+              <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-7.7 7-13a7 7 0 0 0-14 0c0 5.3 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+              <span><small>Adres</small><strong>De Heuvels 30, 2430 Laakdal</strong></span>
+            </a>
+          </div>
+        </div>
+
+        <form class="quote reveal" id="quoteForm" novalidate>
+          <div id="formBody">
+            <div class="form-grid">
+              <div class="field">
+                <label for="naam">Naam <span class="req">*</span></label>
+                <input id="naam" name="naam" type="text" autocomplete="name" required />
+              </div>
+              <div class="field">
+                <label for="telefoon">Telefoon <span class="req">*</span></label>
+                <input id="telefoon" name="telefoon" type="tel" autocomplete="tel" required />
+              </div>
+              <div class="field">
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="gemeente">Gemeente <span class="req">*</span></label>
+                <select id="gemeente" name="gemeente" required>
+                  <option value="">Kies uw gemeente</option>
+                  <option>Laakdal</option>
+                  <option>Meerhout</option>
+                  <option>Tessenderlo</option>
+                  <option>Ham</option>
+                  <option>Pelt</option>
+                  <option>Mol</option>
+                  <option>Deurne (Diest)</option>
+                  <option>Andere</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label for="adres">Straat en huisnummer</label>
+                <input id="adres" name="adres" type="text" autocomplete="street-address" />
+              </div>
+
+              <fieldset class="field full">
+                <legend>Waarvoor wenst u een prijs? <span class="req">*</span></legend>
+                <div class="checks">
+                  <label class="check"><input type="checkbox" name="dienst" value="Ramen binnen en buiten" />Ramen binnen &amp; buiten</label>
+                  <label class="check"><input type="checkbox" name="dienst" value="Veranda" />Veranda</label>
+                  <label class="check"><input type="checkbox" name="dienst" value="Zonnepanelen" />Zonnepanelen</label>
+                  <label class="check"><input type="checkbox" name="dienst" value="Dakgoten" />Dakgoten</label>
+                  <label class="check"><input type="checkbox" name="dienst" value="Rolluiken" />Rolluiken</label>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="woning">Type woning</label>
+                <select id="woning" name="woning">
+                  <option value="">Maak een keuze</option>
+                  <option>Rijwoning</option>
+                  <option>Halfopen bebouwing</option>
+                  <option>Vrijstaande woning</option>
+                  <option>Appartement</option>
+                  <option>Handelszaak / bedrijf</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="frequentie">Hoe vaak?</label>
+                <select id="frequentie" name="frequentie">
+                  <option value="">Maak een keuze</option>
+                  <option>Eenmalig</option>
+                  <option>Elke maand</option>
+                  <option>Om de 2 maanden</option>
+                  <option>Per kwartaal</option>
+                  <option>Weet ik nog niet</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="bericht">Extra info</label>
+                <textarea id="bericht" name="bericht" placeholder="Bijv. aantal ramen, aantal zonnepanelen, moeilijk bereikbare plaatsen…"></textarea>
+              </div>
+            </div>
+
+            <p class="error" id="formError" role="alert">Vul uw naam, telefoon, gemeente in en kies minstens één dienst.</p>
+
+            <div class="form-foot">
+              <p>Uw gegevens worden enkel gebruikt om uw prijsaanvraag te beantwoorden.</p>
+              <button type="submit" class="btn btn-primary">
+                Verstuur aanvraag
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="success" id="formSuccess" role="status" aria-live="polite">
+            <div class="tick">✓</div>
+            <h3>Bijna klaar!</h3>
+            <p>Uw aanvraag staat klaar in WhatsApp. Druk daar op verzenden en u hoort snel van ons.<br />Opende WhatsApp niet? Bel of sms dan naar 0499 41 98 63.</p>
+            <a href="#" class="btn btn-ghost" id="waAgain" target="_blank" rel="noopener">Open WhatsApp opnieuw</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer>
+    <div class="container">
+      <div class="foot-grid">
+        <a href="#top" class="brand"><img src="icon.png" alt="" width="48" height="40" />Pé De Ramenwasser</a>
+        <div>De Heuvels 30, 2430 Laakdal<br /><a href="tel:+32499419863">0499 41 98 63</a></div>
+        <div>Laakdal · Meerhout · Tessenderlo · Ham<br />Pelt · Mol · Deurne (Diest)</div>
+      </div>
+      <div class="foot-bottom">© <span id="year"></span> Pé De Ramenwasser. Alle rechten voorbehouden.</div>
+    </div>
+  </footer>
+
+  <a href="tel:+32499419863" class="fab" aria-label="Bel Pé De Ramenwasser">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+  </a>
+
+  <script>
+    // Jaar in footer
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Mobiel menu
+    const menuBtn = document.querySelector('.menu-btn');
+    const menu = document.getElementById('menu');
+    menuBtn.addEventListener('click', () => {
+      const open = menu.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open);
+    });
+    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      menu.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', false);
+    }));
+
+    // Reveal-animaties
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+    // Prijsaanvraag-formulier
+    // Er is (nog) geen e-mailadres of server: de aanvraag wordt als kant-en-klaar
+    // WhatsApp-bericht naar 0499 41 98 63 geopend. Een formulierdienst (bv. Formspree)
+    // kan later eenvoudig in plaats hiervan gekoppeld worden.
+    const PHONE = '32499419863';
+    const form = document.getElementById('quoteForm');
+    const err = document.getElementById('formError');
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const d = new FormData(form);
+      const diensten = d.getAll('dienst');
+      const naam = d.get('naam').trim();
+      const tel = d.get('telefoon').trim();
+      const gemeente = d.get('gemeente');
+
+      if (!naam || !tel || !gemeente || diensten.length === 0) {
+        err.classList.add('show');
+        return;
+      }
+      err.classList.remove('show');
+
+      const lines = [
+        'Naam: ' + naam,
+        'Telefoon: ' + tel,
+        d.get('email').trim() && ('E-mail: ' + d.get('email').trim()),
+        'Adres: ' + [d.get('adres').trim(), gemeente].filter(Boolean).join(', '),
+        'Diensten: ' + diensten.join(', '),
+        d.get('woning') && ('Woning: ' + d.get('woning')),
+        d.get('frequentie') && ('Frequentie: ' + d.get('frequentie')),
+        d.get('bericht').trim() && ('Extra info: ' + d.get('bericht').trim()),
+      ].filter(Boolean);
+      const text = 'Prijsaanvraag via de website\n\n' + lines.join('\n');
+
+      const url = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text);
+      document.getElementById('waAgain').href = url;
+      window.open(url, '_blank', 'noopener');
+
+      document.getElementById('formBody').style.display = 'none';
+      document.getElementById('formSuccess').classList.add('show');
+    });
+  </script>
+</body>
+</html>
