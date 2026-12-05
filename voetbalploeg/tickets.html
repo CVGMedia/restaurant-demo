@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tickets | Peloton United</title>
+  <meta name="description" content="Tickets en seizoenskaarten voor de thuiswedstrijden.">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js"></script>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<div class="pagina-kop"><div class="wrap">
+  <span class="label">Steun de ploeg</span>
+  <h1>Tickets</h1>
+  <p>Kom supporteren! Kies een los ticket, een seizoenskaart voor de competitie of een steunkaart. Na de match zien we je in het stamcafé.</p>
+</div></div>
+
+<section>
+  <div class="wrap raster" id="tickets"></div>
+</section>
+
+<section class="alt" id="bestellen">
+  <div class="wrap twee-kol">
+    <div>
+      <h2 class="kop" style="color:var(--groen);font-size:2.2rem">Reserveer je ticket</h2>
+      <p style="margin:1rem 0">Vul het formulier in en we bevestigen je reservatie per mail. Betalen kan aan de ingang of via overschrijving.</p>
+      <ul class="vinkjes">
+        <li>Kinderen onder 12 jaar: gratis</li>
+        <li>Groepen vanaf 10 personen: vraag naar onze groepsprijs</li>
+        <li>Toegang tot het terrein en het stamcafé na de match</li>
+      </ul>
+    </div>
+    <div class="kaart">
+      <form data-demo>
+        <label>Soort ticket<select name="ticket" id="ticketkeuze" required></select></label>
+        <label>Wedstrijd<select name="wedstrijd" id="matchkeuze"></select></label>
+        <div class="rij">
+          <label>Aantal<input type="number" name="aantal" min="1" max="20" value="1" required></label>
+          <label>Naam<input name="naam" required></label>
+        </div>
+        <label>E-mail<input type="email" name="email" required></label>
+        <button class="knop knop-goud" type="submit">Reserveren</button>
+      </form>
+      <div class="bedankt">Bedankt! We hebben je reservatie goed ontvangen en sturen je zo snel mogelijk een bevestiging.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("tickets").innerHTML = TICKETS.map(t => `
+    <div class="kaart ${t.uitgelicht ? "uitgelicht" : ""}">
+      <h3>${t.naam}</h3><div class="prijs">€${t.prijs}</div><p>${t.tekst}</p>
+      <ul class="vinkjes">${t.extra.map(x => `<li>${x}</li>`).join("")}</ul>
+      <a class="knop knop-groen" href="#bestellen" data-ticket="${t.naam}">Kies ${t.naam.toLowerCase()}</a>
+    </div>`).join("");
+  const sel = document.getElementById("ticketkeuze");
+  sel.innerHTML = TICKETS.map(t => `<option>${t.naam} (€${t.prijs})</option>`).join("");
+  document.querySelectorAll("[data-ticket]").forEach(a => a.addEventListener("click", () => {
+    sel.selectedIndex = TICKETS.findIndex(t => t.naam === a.dataset.ticket);
+  }));
+  document.getElementById("matchkeuze").innerHTML = KALENDER.filter(m => m.tickets)
+    .map(m => `<option>${m.datum} · ${CLUB.korteNaam} – ${m.tegenstander}</option>`).join("") + "<option>Seizoenskaart / steunkaart</option>";
+});
+</script>
+</main>
+<footer id="footer"></footer>
+<script src="js/main.js"></script>
+</body>
+</html>

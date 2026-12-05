@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merchandise | Peloton United</title>
+  <meta name="description" content="Shirts, sjaals en meer van de cafévoetbalploeg uit Heultje.">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js"></script>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<div class="pagina-kop"><div class="wrap">
+  <span class="label">Clubshop</span>
+  <h1>Merchandise</h1>
+  <p>Draag de kleuren van Heultje. Bestel online en haal je spullen op in het stamcafé.</p>
+</div></div>
+
+<section>
+  <div class="wrap raster" id="producten"></div>
+</section>
+
+<section class="alt" id="bestellen">
+  <div class="wrap twee-kol">
+    <div>
+      <h2 class="kop" style="color:var(--groen);font-size:2.2rem">Je bestelling</h2>
+      <ul class="vinkjes" id="mandlijst" style="margin-top:1rem"><li>Je mandje is nog leeg.</li></ul>
+      <p class="prijs" id="totaal">€0</p>
+      <p style="color:var(--grijs)">Ophalen in het stamcafé is gratis. Betalen kan bij afhaling.</p>
+    </div>
+    <div class="kaart">
+      <form data-demo id="merchform">
+        <div class="rij">
+          <label>Naam<input name="naam" required></label>
+          <label>E-mail<input type="email" name="email" required></label>
+        </div>
+        <label>Opmerking (bv. naam en nummer op shirt)<textarea name="opmerking" rows="3"></textarea></label>
+        <button class="knop knop-goud" type="submit" id="bestelknop" disabled>Bestelling plaatsen</button>
+      </form>
+      <div class="bedankt">Bedankt! We laten je weten wanneer je bestelling klaarligt in het stamcafé.</div>
+    </div>
+  </div>
+</section>
+<a class="mandje" href="#bestellen" id="mandje">🛒 0</a>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const mand = [];
+  document.getElementById("producten").innerHTML = MERCH.map((p, i) => `
+    <div class="kaart product">
+      <div class="beeld">${p.icoon}</div>
+      <h3>${p.naam}</h3><p>${p.tekst}</p><div class="prijs">€${p.prijs}</div>
+      ${p.maten ? `<select id="maat${i}" aria-label="Maat"><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select>` : ""}
+      <button class="knop knop-groen" data-i="${i}">In mandje</button>
+    </div>`).join("");
+  const toon = () => {
+    document.getElementById("mandje").textContent = "🛒 " + mand.length;
+    document.getElementById("mandlijst").innerHTML = mand.length
+      ? mand.map(m => `<li>${m.naam}${m.maat ? " (" + m.maat + ")" : ""} · €${m.prijs}</li>`).join("")
+      : "<li>Je mandje is nog leeg.</li>";
+    document.getElementById("totaal").textContent = "€" + mand.reduce((s, m) => s + m.prijs, 0);
+    document.getElementById("bestelknop").disabled = !mand.length;
+  };
+  document.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => {
+    const p = MERCH[b.dataset.i], maat = document.getElementById("maat" + b.dataset.i);
+    mand.push({ naam: p.naam, prijs: p.prijs, maat: maat && maat.value });
+    toon(); b.textContent = "✓ Toegevoegd"; setTimeout(() => b.textContent = "In mandje", 1200);
+  }));
+  document.getElementById("merchform").addEventListener("submit", () => { mand.length = 0; setTimeout(toon); });
+});
+</script>
+</main>
+<footer id="footer"></footer>
+<script src="js/main.js"></script>
+</body>
+</html>

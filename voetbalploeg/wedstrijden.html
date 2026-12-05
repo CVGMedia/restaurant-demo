@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wedstrijden & uitslagen | Peloton United</title>
+  <meta name="description" content="Kalender en uitslagen van de cafévoetbalploeg uit Heultje.">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js"></script>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<div class="pagina-kop"><div class="wrap">
+  <span class="label">Seizoen 2026–27</span>
+  <h1>Wedstrijden & uitslagen</h1>
+  <p>Onze eerste stappen als ploeg: vijf vriendschappelijke wedstrijden. Volgend seizoen spelen we in de lokale competitie.</p>
+</div></div>
+
+<section>
+  <div class="wrap">
+    <div class="sectie-kop"><h2>Kalender</h2></div>
+    <div id="kalender"></div>
+  </div>
+</section>
+
+<section class="alt" id="uitslagen">
+  <div class="wrap">
+    <div class="sectie-kop"><h2>Uitslagen</h2></div>
+    <div id="uitslagenlijst"></div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  renderKalender(document.getElementById("kalender"));
+  renderUitslagen(document.getElementById("uitslagenlijst"));
+});
+</script>
+</main>
+<footer id="footer"></footer>
+<script src="js/main.js"></script>
+</body>
+</html>

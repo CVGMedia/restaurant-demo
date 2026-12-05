@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voor bedrijven | Peloton United</title>
+  <meta name="description" content="Sponsoring en partnerships met de cafévoetbalploeg uit Heultje.">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js"></script>
+</head>
+<body>
+<header id="header"></header>
+<main>
+<div class="pagina-kop"><div class="wrap">
+  <span class="label">Sponsoring & partnerships</span>
+  <h1>Voor bedrijven</h1>
+  <p>Een nieuwe ploeg met grote ambities, gedragen door een heel dorp. Groei met ons mee en zet je zaak in de kijker bij supporters uit Heultje en omstreken.</p>
+</div></div>
+
+<section>
+  <div class="wrap">
+    <div class="sectie-kop"><h2>Waarom partner worden?</h2></div>
+    <div class="raster">
+      <div class="kaart"><h3>📣 Zichtbaarheid</h3><p>Je logo op shirts, borden langs het veld, de website en onze sociale media.</p></div>
+      <div class="kaart"><h3>🏡 Lokaal verankerd</h3><p>Bereik de mensen uit je eigen buurt: supporters, families en ondernemers uit Heultje.</p></div>
+      <div class="kaart"><h3>🚀 Vanaf dag één</h3><p>Stap in bij de start. Partners van het eerste uur krijgen een vaste plek in ons verhaal.</p></div>
+      <div class="kaart"><h3>🤝 Netwerk</h3><p>Ontmoet andere lokale ondernemers op onze partnerevents en in het stamcafé.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sectie-kop"><h2>Sponsorpakketten</h2><span style="color:var(--grijs)">Prijzen per seizoen, excl. btw</span></div>
+    <div class="raster" id="pakketten"></div>
+    <p style="margin-top:1.5rem;color:var(--grijs)">Liever iets op maat, zoals een matchbal sponsoren, een prijs voor de man van de match of sponsoring in natura? Laat het ons weten.</p>
+  </div>
+</section>
+
+<section id="aanvraag">
+  <div class="wrap twee-kol">
+    <div>
+      <h2 class="kop" style="color:var(--groen);font-size:2.2rem">Vraag info aan</h2>
+      <p style="margin:1rem 0">Laat je gegevens achter. Een van de oprichters neemt contact met je op voor een vrijblijvende babbel, uiteraard bij een drankje in ons stamcafé.</p>
+      <ul class="vinkjes"><li>Vrijblijvend gesprek</li><li>Pakket op maat mogelijk</li><li>Factuur voor je boekhouding</li></ul>
+    </div>
+    <div class="kaart">
+      <form data-demo>
+        <div class="rij">
+          <label>Bedrijfsnaam<input name="bedrijf" required></label>
+          <label>Contactpersoon<input name="naam" required></label>
+        </div>
+        <div class="rij">
+          <label>E-mail<input type="email" name="email" required></label>
+          <label>Telefoon<input type="tel" name="telefoon"></label>
+        </div>
+        <label>Interesse<select name="pakket" id="pakketkeuze"></select></label>
+        <label>Bericht<textarea name="bericht" rows="4"></textarea></label>
+        <button class="knop knop-goud" type="submit">Verstuur aanvraag</button>
+      </form>
+      <div class="bedankt">Bedankt voor je interesse! We nemen snel contact met je op.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("pakketten").innerHTML = SPONSORPAKKETTEN.map(p => `
+    <div class="kaart ${p.uitgelicht ? "uitgelicht" : ""}">
+      <h3>${p.naam}</h3><div class="prijs">€${p.prijs}<small> / seizoen</small></div>
+      <ul class="vinkjes">${p.extra.map(x => `<li>${x}</li>`).join("")}</ul>
+      <a class="knop knop-groen" href="#aanvraag" data-pakket="${p.naam}">Kies ${p.naam}</a>
+    </div>`).join("");
+  const sel = document.getElementById("pakketkeuze");
+  sel.innerHTML = SPONSORPAKKETTEN.map(p => `<option>${p.naam}</option>`).join("") + "<option>Op maat</option>";
+  document.querySelectorAll("[data-pakket]").forEach(a => a.addEventListener("click", () => sel.value = a.dataset.pakket));
+});
+</script>
+</main>
+<footer id="footer"></footer>
+<script src="js/main.js"></script>
+</body>
+</html>
