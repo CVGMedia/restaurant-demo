@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home | Peleton United</title>
+  <title>Home | Peloton United</title>
   <meta name="description" content="Cafévoetbalploeg uit Heultje, opgericht in 2026. Wedstrijden, tickets, merch en sponsoring.">
-  <link rel="icon" href="img/logo-placeholder.svg">
+  <link rel="icon" href="img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
@@ -19,12 +19,13 @@
   <div class="wrap">
     <div>
       <span class="label kop" style="color:var(--goud);letter-spacing:.15em">Cafévoetbal uit Heultje · sinds 2026</span>
+      <div class="match-uitgelicht" id="uitgelicht" hidden></div>
       <h1>Van de toog<br>naar de <em>top</em></h1>
       <p>Wat begon als een idee aan de toog, is uitgegroeid tot een echte ploeg, met spelers die hun conditie op de fiets bijeenreden. Vijf vriendschappelijke wedstrijden later trekken we volgend seizoen de competitie in. Met grote ambities, en met jou langs de lijn.</p>
       <a class="knop knop-goud" href="tickets.html">Koop tickets</a>
       <a class="knop knop-rand" href="wedstrijden.html">Bekijk wedstrijden</a>
     </div>
-    <img class="logo-groot" src="img/logo-placeholder.svg" alt="Clublogo">
+    <img class="logo-groot" src="img/logo.png" alt="Clublogo">
   </div>
 </section>
 
@@ -64,6 +65,15 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   renderKalender(document.getElementById("kalender"), 2);
+  const v = window.VOLGENDE, box = document.getElementById("uitgelicht");
+  if (v) {
+    const d = startVan(v).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
+    box.innerHTML = `<div class="lbl">Volgende match</div>
+      <div class="vs">${CLUB.korteNaam} <span>vs</span> ${v.tegenstander}</div>
+      <div class="wanneer">${d} · ${v.uur.replace(":", "u")} · ${v.plaats}</div>
+      <div class="aftelklok" data-klok></div>`;
+    box.hidden = false;
+  }
   renderUitslagen(document.getElementById("uitslagen"), 3);
   const s = stats();
   document.getElementById("stats").innerHTML = `

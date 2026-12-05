@@ -3,12 +3,12 @@
    Naam, wedstrijden, uitslagen, merch en sponsorpakketten.
    ========================================================= */
 window.CLUB = {
-  naam: "Peleton United",          
-  korteNaam: "Peleton United",
+  naam: "Peloton United",          
+  korteNaam: "Peloton United",
   gemeente: "Heultje (Westerlo)",
   opgericht: 2026,
   stamcafe: "Ons stamcafé (naam volgt)",
-  email: "info@peletonunited.be",        // TIJDELIJK
+  email: "info@pelotonunited.be",        // TIJDELIJK
   telefoon: "+32 4xx xx xx xx",       // TIJDELIJK
   instagram: "https://instagram.com/",
   facebook: "https://facebook.com/",
@@ -30,11 +30,10 @@ window.UITSLAGEN = [
   { datum: "2026-11-21", tegenstander: "Tegenstander 5", thuis: true,  wij: null, zij: null, type: "Vriendschappelijk" }
 ];
 
-/* Komende wedstrijden. VOORBEELDDATA. */
+/* Komende wedstrijden. De eerste toekomstige match verschijnt bovenaan elke pagina.
+   thuis: true = thuismatch, false = uitmatch, null = nog niet bekend. */
 window.KALENDER = [
-  { datum: "2026-12-19", uur: "19:30", tegenstander: "Nog te bepalen", thuis: true,  plaats: "Terrein Heultje", type: "Vriendschappelijk", tickets: true },
-  { datum: "2027-01-16", uur: "19:30", tegenstander: "Nog te bepalen", thuis: false, plaats: "Uitwedstrijd",   type: "Vriendschappelijk", tickets: false },
-  { datum: "2027-09-04", uur: "20:00", tegenstander: "Eerste competitiematch", thuis: true, plaats: "Terrein Heultje", type: "Competitie", tickets: true }
+  { datum: "2026-12-11", uur: "20:00", tegenstander: "VV Next", thuis: null, plaats: "Locatie volgt", type: "Vriendschappelijk", tickets: true }
 ];
 
 window.MERCH = [

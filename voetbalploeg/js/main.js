@@ -17,7 +17,7 @@
     header.className = "site-header";
     header.innerHTML = `
       <div class="wrap">
-        <a class="merk" href="index.html"><img src="img/logo-placeholder.svg" alt="Logo ${C.naam}"><span>${C.korteNaam}</span></a>
+        <a class="merk" href="index.html"><img src="img/logo.png" alt="Logo ${C.naam}"><span>${C.korteNaam}</span></a>
         <button class="menu-knop" aria-label="Menu" aria-expanded="false">☰</button>
         <ul class="nav">${paginas.map(([h, t, k]) =>
           `<li><a href="${h}" class="${h === huidig ? "actief" : ""} ${k || ""}">${t}</a></li>`).join("")}</ul>
@@ -47,11 +47,42 @@
       </div>`;
   }
 
+  // Volgende match: balk bovenaan elke pagina
+  const nu = new Date();
+  const start = m => new Date(`${m.datum}T${m.uur || "00:00"}:00`);
+  const volgende = window.KALENDER.filter(m => start(m) > nu).sort((a, b) => start(a) - start(b))[0];
+  window.VOLGENDE = volgende;
+  window.startVan = start;
+  if (volgende && header) {
+    const d = start(volgende);
+    const dag = d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
+    const balk = document.createElement("div");
+    balk.className = "volgende";
+    balk.innerHTML = `<div class="wrap">
+      <b>⚽ Volgende match: ${C.korteNaam} – ${volgende.tegenstander}</b>
+      <span>${dag} om ${volgende.uur.replace(":", "u")}${volgende.plaats ? " · " + volgende.plaats : ""}</span>
+      <span class="aftel" data-aftel></span>
+      ${volgende.tickets ? `<a href="tickets.html">Tickets</a>` : ""}</div>`;
+    header.before(balk);
+  }
+  const tik = () => {
+    if (!volgende) return;
+    let ms = start(volgende) - new Date();
+    if (ms < 0) ms = 0;
+    const dd = Math.floor(ms / 864e5), uu = Math.floor(ms / 36e5) % 24, mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1e3) % 60;
+    document.querySelectorAll("[data-aftel]").forEach(el => el.textContent = `nog ${dd}d ${uu}u ${mm}m`);
+    document.querySelectorAll("[data-klok]").forEach(el => el.innerHTML =
+      [[dd, "dagen"], [uu, "uur"], [mm, "min"], [ss, "sec"]].map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join(""));
+  };
+  window.addEventListener("DOMContentLoaded", () => { tik(); setInterval(tik, 1000); });
+
   // Helpers
   const MAANDEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
   const datum = s => { const d = new Date(s + "T12:00:00"); return { dag: d.getDate(), maand: MAANDEN[d.getMonth()], jaar: d.getFullYear(),
     lang: d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }; };
-  const teams = m => m.thuis
+  const teams = m => m.thuis == null
+    ? `<span class="wij">${C.korteNaam}</span> – ${m.tegenstander}`
+    : m.thuis
     ? `<span class="wij">${C.korteNaam}</span> – ${m.tegenstander}`
     : `${m.tegenstander} – <span class="wij">${C.korteNaam}</span>`;
   const badge = m => `<span class="badge ${m.type === "Competitie" ? "competitie" : ""}">${m.type}</span>`;
@@ -64,7 +95,7 @@
         <div class="dag"><b>${d.dag}</b><span>${d.maand} ${d.jaar}</span></div>
         <div><div class="teams">${teams(m)}</div>
           <div class="info">${badge(m)}${d.lang} · ${m.uur} · ${m.plaats}</div></div>
-        <div>${m.tickets ? `<a class="knop knop-goud" href="tickets.html">Tickets</a>` : `<span class="badge">${m.thuis ? "Thuis" : "Uit"}</span>`}</div>
+        <div>${m.tickets ? `<a class="knop knop-goud" href="tickets.html">Tickets</a>` : `<span class="badge">${m.thuis == null ? "Info volgt" : m.thuis ? "Thuis" : "Uit"}</span>`}</div>
       </div>`; }).join("") || "<p>Nog geen wedstrijden gepland.</p>";
   };
 
