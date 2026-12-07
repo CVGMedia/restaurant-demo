@@ -1,0 +1,17 @@
+# Geheimen — nooit committen
+.env
+.env.*
+*.key
+*credentials*.json
+.claude/settings.local.json
+
+# Echte klant- en prospectdata blijft buiten git
+clients/*/
+!clients/_template/
+finance/*.private.*
+data/
+*.csv
+
+# Systeem
+.DS_Store
+node_modules/
