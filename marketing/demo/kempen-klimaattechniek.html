@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kempen Klimaattechniek — warmtepompen &amp; airco (DEMO)</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--blue:#0f3d57;--blue2:#155e85;--accent:#f2a33a;--bg:#f5f7f8;--ink:#17212b;--muted:#5b6b78;--ok:#1f8a4c}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+  .demo-bar{background:#111;color:#fff;font-size:13px;text-align:center;padding:6px 10px}
+  .demo-bar b{color:var(--accent)}
+  header{background:var(--blue);color:#fff}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+  .logo{font-weight:800;font-size:20px;letter-spacing:-.01em}.logo span{color:var(--accent)}
+  nav a{color:#d7e6ef;text-decoration:none;margin-left:18px;font-size:15px}
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;padding:48px 0 64px;align-items:start}
+  h1{font-size:40px;line-height:1.1;margin:0 0 16px}
+  .hero p{color:#cfe0ea;font-size:18px}
+  .usp{list-style:none;padding:0;margin:20px 0 0}.usp li{margin:8px 0;padding-left:28px;position:relative}
+  .usp li:before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:800}
+  .card{background:#fff;color:var(--ink);border-radius:14px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 4px;font-size:22px}.card small{color:var(--muted)}
+  label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cfd8de;border-radius:8px;font:inherit}
+  textarea{min-height:80px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:10px;background:var(--accent);color:#1d1300;font-weight:800;font-size:17px;cursor:pointer}
+  button:hover{filter:brightness(.95)}
+  .privacy{font-size:12px;color:var(--muted);margin-top:10px}
+  section.diensten{padding:56px 0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .svc{background:#fff;border-radius:12px;padding:22px;border:1px solid #e3e8eb}
+  .svc h3{margin:0 0 6px;color:var(--blue)}
+  footer{background:#0b2c3f;color:#9fb6c4;font-size:14px;padding:28px 0}
+  /* Gsm-simulatie */
+  .sim{position:fixed;inset:0;background:rgba(8,20,30,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .sim.open{display:flex}
+  .sim-inner{display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .phone{width:320px;height:620px;background:#0c0c0c;border-radius:42px;padding:14px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+  .screen{background:#eef1f4;border-radius:30px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+  .ph-top{background:#fff;padding:14px 16px 10px;border-bottom:1px solid #dde3e8;text-align:center}
+  .ph-top b{display:block}.ph-top small{color:var(--muted)}
+  .msgs{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .bubble{max-width:88%;padding:10px 12px;border-radius:16px;font-size:14.5px;line-height:1.4;background:#fff;border:1px solid #dfe5ea;align-self:flex-start;opacity:0;transform:translateY(6px);transition:.35s}
+  .bubble.show{opacity:1;transform:none}
+  .bubble.me{background:#d8f5dd;border-color:#bfe6c6;align-self:flex-end}
+  .bubble.alert{background:#fff4e0;border-color:#f2c98a}
+  .typing{align-self:flex-start;color:var(--muted);font-size:13px}
+  .side{color:#fff;max-width:340px}
+  .timer{font-size:56px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .side p{color:#d6e2ea}
+  .close{background:#fff;color:var(--ink);width:auto;padding:10px 18px;font-size:15px}
+  @media (max-width:860px){.hero{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="demo-bar"><b>DEMO</b> — Kempen Klimaattechniek is een <b>fictief</b> bedrijf om de Offertemotor te tonen. Vul het formulier in met uw eigen gsm-nummer.</div>
+<header>
+  <div class="wrap">
+    <nav><div class="logo">Kempen<span>Klimaat</span>techniek</div>
+      <div><a href="#diensten">Diensten</a><a href="#offerte">Offerte</a></div></nav>
+    <div class="hero">
+      <div>
+        <h1>Uw warmtepomp of airco, vakkundig geplaatst in de Kempen</h1>
+        <p>Van advies en premie-aanvraag tot plaatsing en onderhoud. Familiebedrijf, 12 vakmensen, actief in Geel, Mol, Herentals, Turnhout en omstreken.</p>
+        <ul class="usp">
+          <li>Gratis plaatsbezoek en advies op maat</li>
+          <li>Hulp bij Mijn VerbouwPremie</li>
+          <li>Eigen ploegen — geen onderaannemers</li>
+          <li>Onderhoudscontract met snelle interventie</li>
+        </ul>
+      </div>
+      <form class="card" id="offerte" autocomplete="on">
+        <h2>Vraag uw gratis offerte aan</h2>
+        <small>Wij antwoorden binnen de minuut.</small>
+        <div class="row">
+          <div><label for="voornaam">Voornaam</label><input id="voornaam" name="voornaam" required></div>
+          <div><label for="naam">Naam</label><input id="naam" name="naam" required></div>
+        </div>
+        <div class="row">
+          <div><label for="gsm">Gsm-nummer</label><input id="gsm" name="gsm" type="tel" placeholder="0470 12 34 56" required></div>
+          <div><label for="gemeente">Gemeente</label><input id="gemeente" name="gemeente" required></div>
+        </div>
+        <label for="type">Waarvoor?</label>
+        <select id="type" name="type">
+          <option value="warmtepomp">Warmtepomp (vervangen gas/stookolie)</option>
+          <option value="airco">Airco / koeling</option>
+          <option value="thuisbatterij">Thuisbatterij</option>
+          <option value="ventilatie">Ventilatie</option>
+          <option value="onderhoud">Onderhoud of herstelling</option>
+        </select>
+        <label for="bericht">Uw vraag (optioneel)</label>
+        <textarea id="bericht" name="bericht" placeholder="Bv. We willen onze gasketel vervangen, halfopen woning uit 1985."></textarea>
+        <button type="submit">Offerte aanvragen</button>
+        <p class="privacy">Uw gegevens worden enkel gebruikt om uw aanvraag te beantwoorden. Aanvragen worden automatisch bevestigd door onze digitale assistent.</p>
+      </form>
+    </div>
+  </div>
+</header>
+
+<section class="diensten" id="diensten">
+  <div class="wrap grid3">
+    <div class="svc"><h3>Warmtepompen</h3><p>Lucht-water, hybride en geothermie. Wij berekenen wat past bij uw woning en isolatie.</p></div>
+    <div class="svc"><h3>Airco &amp; ventilatie</h3><p>Stille, zuinige toestellen en ventilatiesystemen C+ en D, netjes weggewerkt.</p></div>
+    <div class="svc"><h3>Thuisbatterijen</h3><p>Haal meer uit uw zonnepanelen. Advies over capaciteitstarief en slimme sturing.</p></div>
+  </div>
+</section>
+<footer><div class="wrap">Kempen Klimaattechniek BV — fictief demobedrijf · Demo gebouwd door CVG Media · Offertemotor</div></footer>
+
+<!-- Gsm-simulatie: toont wat de aanvrager en de aannemer ontvangen -->
+<div class="sim" id="sim" role="dialog" aria-modal="true" aria-label="Demo: berichten op uw gsm">
+  <div class="sim-inner">
+    <div class="phone"><div class="screen">
+      <div class="ph-top"><b>Kempen Klimaattechniek</b><small>Sms · nu</small></div>
+      <div class="msgs" id="msgs"></div>
+    </div></div>
+    <div class="side">
+      <div class="timer" id="timer">0,0 s</div>
+      <p id="sideText">Uw aanvraag is binnen. Kijk wat er gebeurt…</p>
+      <button class="close" id="closeSim" type="button">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Configuratie: zet WEBHOOK_URL op de n8n-webhook van W1 om ECHTE sms'en te versturen.
+   Leeg = enkel simulatie in de browser (geen gegevens verstuurd). */
+const WEBHOOK_URL = "";
+const BEDRIJF = "Kempen Klimaattechniek", ZAAKVOERDER = "Jan";
+
+const vragen = {
+  warmtepomp: "weet u ongeveer het bouwjaar van de woning, en heeft u radiatoren of vloerverwarming?",
+  airco: "over hoeveel ruimtes gaat het, en is het voor koelen, verwarmen of allebei?",
+  thuisbatterij: "heeft u al zonnepanelen, en weet u ongeveer hoeveel kWp ze hebben?",
+  ventilatie: "gaat het om een renovatie of nieuwbouw, en is er al een ventilatiesysteem aanwezig?",
+  onderhoud: "over welk toestel gaat het (merk/type), en is het dringend?"
+};
+const omschrijving = {warmtepomp:"een warmtepomp",airco:"een airco",thuisbatterij:"een thuisbatterij",ventilatie:"ventilatie",onderhoud:"onderhoud of een herstelling"};
+
+const $ = s => document.querySelector(s);
+let t0, tick;
+
+function bubble(text, cls = "", delay = 0) {
+  return new Promise(res => setTimeout(() => {
+    const b = document.createElement("div");
+    b.className = "bubble " + cls; b.textContent = text;
+    $("#msgs").appendChild(b); requestAnimationFrame(() => b.classList.add("show"));
+    $("#msgs").scrollTop = 1e6; res();
+  }, delay));
+}
+function typing(on) {
+  let el = $("#typing");
+  if (on && !el) { el = document.createElement("div"); el.id = "typing"; el.className = "typing"; el.textContent = "… aan het typen"; $("#msgs").appendChild(el); }
+  if (!on && el) el.remove();
+}
+
+$("#offerte").addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  const v = d.voornaam.trim().split(" ")[0] || "daar";
+
+  if (WEBHOOK_URL) {
+    fetch(WEBHOOK_URL, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({...d, bron: "websiteformulier", demo: true, ingediend_op: new Date().toISOString()})}).catch(() => {});
+  }
+
+  $("#msgs").innerHTML = ""; $("#sim").classList.add("open");
+  t0 = performance.now(); clearInterval(tick);
+  tick = setInterval(() => { $("#timer").textContent = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",") + " s"; }, 100);
+  $("#sideText").textContent = "Uw aanvraag is binnen. De digitale assistent schrijft een persoonlijk antwoord…";
+
+  typing(true);
+  await new Promise(r => setTimeout(r, 3200)); typing(false);
+  await bubble(`Dag ${v}, bedankt voor uw aanvraag voor ${omschrijving[d.type]} in ${d.gemeente}. ${ZAAKVOERDER} belt u vandaag nog persoonlijk. Om het gesprek goed voor te bereiden: ${vragen[d.type]} — ${ZAAKVOERDER}, ${BEDRIJF} (digitale assistent)`);
+  clearInterval(tick);
+  $("#sideText").innerHTML = "<b>Antwoord binnen " + $("#timer").textContent + ".</b> De gemiddelde aannemer antwoordt pas na uren — of nooit. Antwoord nu zelf op het bericht…";
+
+  await bubble(d.type === "warmtepomp" ? "Halfopen uit 1985, radiatoren" : "Ok, 2 ruimtes", "me", 2600);
+  typing(true); await new Promise(r => setTimeout(r, 1800)); typing(false);
+  await bubble(`Dank u, ${v}. Wilt u meteen een gratis plaatsbezoek kiezen? Dat kan hier: [planningslink] (in de demo niet actief). Of ${ZAAKVOERDER} belt u, wat u verkiest.`);
+  await bubble(`🔔 Melding voor ${ZAAKVOERDER} (aannemer): Warme aanvraag — ${d.voornaam} ${d.naam} (${d.gemeente}), ${omschrijving[d.type]}. Bel: ${d.gsm}`, "alert", 2200);
+  $("#sideText").innerHTML = "<b>Zo ziet de aannemer het:</b> één melding met alles erop. Geen enkele aanvraag blijft nog liggen. Als de klant niet tekent na de offerte, volgt het systeem vanzelf op na 2, 5, 10 en 21 dagen.";
+});
+$("#closeSim").addEventListener("click", () => { $("#sim").classList.remove("open"); clearInterval(tick); });
+</script>
+</body>
+</html>

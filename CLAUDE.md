@@ -35,10 +35,10 @@ Legacy in de root: `index.html` en `bistro-de-hoek.html` = restaurant-demowebsit
 ## 4. Fasestatus
 | Fase | Status | Datum |
 |---|---|---|
-| 0 — Fundament & juridisch | ✅ structuur, CLAUDE.md, stack.md, juridische checklist klaar · ⏳ contracttemplates (AV, dienstverlening, DPA) nog te doen | 2026-12-07 |
-| 1 — Strategie op papier | ⏸ wacht op "go" | |
-| 2 — MVP bouwen | — | |
-| 3 — Verkoopmateriaal | — | |
+| 0 — Fundament & juridisch | ✅ klaar (contracttemplates: bedrijfsgegevens nog invullen) | 2026-12-07 |
+| 1 — Strategie op papier | ✅ BMC, ICP, aanbod, concurrentie, merknamen, financieel model | 2026-12-07 |
+| 2 — MVP bouwen | 🟡 architectuur + prompts + demosite (simulatie) klaar · n8n-workflows wachten op VPS ✋ | 2026-12-07 |
+| 3 — Verkoopmateriaal | 🟡 landingspagina + calculator, e-mailreeks, belscript, bezwaren, LinkedIn, mystery-shop-sjabloon klaar · 10-slide presentatie & 1-pager-pdf nog te doen | 2026-12-07 |
 | 4 — Klanten werven | — | |
 | 5 — Leveren & behouden | — | |
 | 6 — Opschalen & upsells | — | |
@@ -48,6 +48,9 @@ Legacy in de root: `index.html` en `bistro-de-hoek.html` = restaurant-demowebsit
 |---|---|---|
 | 2026-12-07 | Kernidee = Offertemotor voor bouw/renovatie/installatie, start Kempen | Masterprompt §1 |
 | 2026-12-07 | Voorlopig gewerkt in repo `CVGMedia/restaurant-demo`, branch `claude/lucid-pascal-60o142` | Enige beschikbare repo; voorstel: aparte private repo (open vraag) |
+| 2026-12-07 | Basisscenario groei = 2 → 3 nieuwe klanten/maand (niet 4) | Realistisch naast een job; geeft €34k MRR maand 12, €50k omzet maand 15 (`finance/model.xlsx`) |
+| 2026-12-07 | n8n self-hosted ok onder Sustainable Use License, **zolang klanten n8n nooit zelf openen** | n8n-licentie-FAQ; bij twijfel license@n8n.io |
+| 2026-12-07 | Retargeting-ads en betaalde scraping geschrapt bij start | Geen verkeer/volume; budget start ±€120/m |
 | 2026-12-07 | Prospectie op **NACE-BEL 2025**-codes, niet de oude 2008-codes uit de masterprompt | KBO gebruikt sinds 2025 de nieuwe NACE-revisie — codes in fase 4 opnieuw mappen |
 
 ## 6. Stack (samenvatting — details in `docs/stack.md`)
@@ -66,8 +69,20 @@ Nog **niets geïnstalleerd of aangemaakt**. Voorgestelde kern: Claude Pro · n8n
 |---|---|---|---|---|
 | — | — | — | — | €0 |
 
-## 9. Wekelijkse routine (vanaf fase 4 — wordt `/weekstart`)
+## 9. Belangrijkste bestanden
+- Startpunt voor Cis: `ops/actieplan-30-dagen.md`
+- Strategie: `docs/` · Model: `finance/model.xlsx` (bouwen: `python3 finance/build_model.py`)
+- Product: `product/README.md`, `product/prompts/`, demo `marketing/demo/kempen-klimaattechniek.html`
+- Verkoop: `marketing/site/index.html`, `sales/`
+- Eigen skills: `vlaamse-copy`, `prospect-research`, `mystery-shop-rapport` · commands: `/weekstart`, `/nieuwe-prospect`, `/nieuwe-klant`, `/maandrapport`, `/kpi`
+
+## 10. Wekelijkse routine (vanaf fase 4 — wordt `/weekstart`)
 Maandag: KPI's vorige week · 50 nieuwe prospects met personalisatie · 10 mystery-shop-kandidaten · 3 LinkedIn-posts · openstaande deals & klanttaken. Zie `ops/weekroutine.md` (fase 3–4).
 
-## 10. Open vragen aan Cis
-Zie laatste fase-afsluiting in de chat; beantwoorde vragen → verwerken in §1, §5 of §7.
+## 11. Open vragen aan Cis
+1. Uren/week + contractvorm job (vast of interim/dagcontracten)?
+2. Bestaat CVG Media al in KBO met btw-nummer?
+3. Aparte private repo `offertemotor`? Oude projecten (offertemotor, AI-opvolging aannemers) toevoegen?
+4. Pilotkandidaten in eigen netwerk + niche?
+5. Hostinger-pakket, e-mail op cvgmedia.be, HubSpot-account?
+6. Merknaam: Offertemotor of Tekenklaar (of andere)?

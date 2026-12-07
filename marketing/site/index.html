@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offertemotor — geen aanvraag of offerte blijft nog liggen</title>
+<meta name="description" content="Voor aannemers en installateurs in Vlaanderen: elke aanvraag binnen de minuut beantwoord, elke offerte automatisch opgevolgd. Wij installeren en beheren alles.">
+<style>
+  :root{--forest:#1e3329;--forest2:#2D4A3E;--gold:#C9A84C;--cream:#FAF6EF;--ink:#1a1a1a;--muted:#5f5449;--line:#e5dccb}
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--cream)}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+  a{color:var(--forest2)}
+  header{background:var(--forest);color:#fff}
+  nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+  .logo{font:700 22px Georgia,serif}.logo span{color:var(--gold)}
+  .btn{display:inline-block;background:var(--gold);color:#1b1404;font-weight:800;padding:14px 22px;border-radius:10px;text-decoration:none;border:0;cursor:pointer;font-size:16px}
+  .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4)}
+  .hero{padding:56px 0 72px;display:grid;grid-template-columns:1.2fr .8fr;gap:44px;align-items:center}
+  h1{font:700 46px/1.08 Georgia,serif;margin:0 0 18px}
+  .hero p.lead{font-size:20px;color:#d9e4dd;margin:0 0 26px}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .proof{margin-top:22px;color:#b9cbbf;font-size:15px}
+  .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:26px}
+  .stat b{display:block;font:700 52px Georgia,serif;color:var(--gold)}
+  section{padding:64px 0}
+  h2{font:700 34px/1.15 Georgia,serif;margin:0 0 14px;color:var(--forest)}
+  .sub{color:var(--muted);max-width:720px;margin:0 0 32px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h3{margin:0 0 8px;color:var(--forest);font-size:19px}
+  .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--forest);color:#fff;font-weight:800;margin-bottom:10px}
+  .pain li{margin:8px 0}
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:28px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px}
+  .calc label{display:block;font-weight:600;margin:14px 0 4px;font-size:15px}
+  .calc input[type=range]{width:100%}
+  .calc output{font-weight:800;color:var(--forest2)}
+  .result{background:var(--forest);color:#fff;border-radius:14px;padding:26px;display:flex;flex-direction:column;justify-content:center}
+  .result .big{font:700 48px Georgia,serif;color:var(--gold);margin:6px 0}
+  .result small{color:#c5d4ca}
+  .price{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .price .card{display:flex;flex-direction:column}
+  .price .card.hl{border:2px solid var(--gold);box-shadow:0 10px 30px rgba(201,168,76,.18)}
+  .price .amt{font:700 34px Georgia,serif;color:var(--forest)}
+  .price ul{padding-left:18px;flex:1}
+  .tag{display:inline-block;background:#fff4d6;color:#7a5a07;font-size:13px;font-weight:700;border-radius:20px;padding:3px 10px;margin-bottom:8px}
+  details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:10px 0}
+  summary{font-weight:700;cursor:pointer}
+  .final{background:var(--forest);color:#fff;text-align:center;border-radius:20px;padding:48px 24px}
+  .final h2{color:#fff}
+  footer{color:var(--muted);font-size:14px;padding:30px 0 50px}
+  @media (max-width:900px){.hero,.calc,.grid3,.grid4,.price{grid-template-columns:1fr}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><div class="logo">Offerte<span>motor</span></div><a class="btn ghost" href="#gesprek">Plan een demo</a></nav>
+    <div class="hero">
+      <div>
+        <h1>Geen aanvraag of offerte blijft nog liggen.</h1>
+        <p class="lead">Voor aannemers en installateurs in Vlaanderen. Elke aanvraag krijgt binnen de minuut een persoonlijk antwoord, elke offerte wordt opgevolgd tot ja of nee. U staat op de werf — wij zorgen voor de rest.</p>
+        <div class="cta"><a class="btn" href="#gesprek">Toon het mij op mijn gsm</a><a class="btn ghost" href="#calculator">Bereken wat u laat liggen</a></div>
+        <p class="proof">Wij installeren en beheren alles. U hoeft niets te leren.</p>
+      </div>
+      <div class="stat"><b>&lt; 60 s</b>tot het eerste antwoord op elke aanvraag — ook 's avonds en in het weekend. Wie eerst en duidelijk antwoordt, maakt de meeste kans op de opdracht.</div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Herkent u dit?</h2>
+    <div class="grid3 pain">
+      <div class="card"><h3>Aanvragen blijven liggen</h3><p>U staat op een dak of in een stookplaats. Tegen dat u terugbelt, heeft de klant al twee andere firma's gesproken.</p></div>
+      <div class="card"><h3>Offertes maken 's avonds</h3><p>Na een volle werkdag nog prijzen opzoeken en offertes typen. Tijd die u niet aan uw gezin of uw zaak besteedt.</p></div>
+      <div class="card"><h3>Niemand volgt op</h3><p>De offerte is verstuurd, en dan… stilte. Niet omdat de klant nee zei, maar omdat niemand nog belde.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="background:#fff">
+  <div class="wrap">
+    <h2>Zo werkt de Offertemotor</h2>
+    <p class="sub">Een systeem dat wij op maat van uw zaak installeren, in uw naam en in uw stijl. Werkt met uw bestaande website, mailbox en telefoon.</p>
+    <div class="grid4">
+      <div class="card"><div class="num">1</div><h3>Antwoord binnen de minuut</h3><p>Via sms, WhatsApp of e-mail, met de juiste vragen voor uw vak en een link om een plaatsbezoek te plannen.</p></div>
+      <div class="card"><div class="num">2</div><h3>Offerte in minuten</h3><p>Foto's en notities van het plaatsbezoek worden een conceptofferte volgens uw prijslijst. U kijkt na en verstuurt.</p></div>
+      <div class="card"><div class="num">3</div><h3>Opvolging tot ja of nee</h3><p>Vriendelijke berichten na 2, 5, 10 en 21 dagen. Toont een klant interesse, dan krijgt u meteen een seintje.</p></div>
+      <div class="card"><div class="num">4</div><h3>Reviews &amp; rapport</h3><p>Na oplevering een vraag om een Google-review. Elke maand één overzicht: aanvragen, reactietijd, getekend.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="calculator">
+  <div class="wrap">
+    <h2>Hoeveel omzet laat u liggen?</h2>
+    <p class="sub">Schuif met de waarden van uw eigen zaak. Een ruwe schatting — in een gesprek rekenen we het samen precies uit.</p>
+    <div class="calc">
+      <div>
+        <label>Aanvragen per maand: <output id="o_aanvr">25</output></label>
+        <input type="range" id="aanvr" min="5" max="150" step="5" value="25">
+        <label>Aanvragen die te laat of nooit opgevolgd worden: <output id="o_mis">20%</output></label>
+        <input type="range" id="mis" min="5" max="60" step="5" value="20">
+        <label>Daarvan zouden er tekenen bij goede opvolging: <output id="o_conv">25%</output></label>
+        <input type="range" id="conv" min="5" max="50" step="5" value="25">
+        <label>Gemiddelde opdrachtwaarde: <output id="o_waarde">€ 12.000</output></label>
+        <input type="range" id="waarde" min="2000" max="50000" step="1000" value="12000">
+        <label>Uw brutomarge: <output id="o_marge">25%</output></label>
+        <input type="range" id="marge" min="10" max="50" step="5" value="25">
+      </div>
+      <div class="result">
+        <small>Gemiste omzet per jaar</small>
+        <div class="big" id="r_omzet">€ 180.000</div>
+        <small>Gemiste marge per jaar: <b id="r_marge" style="color:#fff">€ 45.000</b></small>
+        <p style="margin:18px 0 0;color:#dfe8e2" id="r_uitleg"></p>
+        <a class="btn" style="margin-top:18px;text-align:center" href="#gesprek">Bespreek dit in 15 minuten</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:#fff">
+  <div class="wrap">
+    <h2>Prijzen</h2>
+    <p class="sub">Geen software om te leren, geen lange contracten: minimaal 6 maanden, daarna maandelijks opzegbaar. Prijzen excl. btw.</p>
+    <div class="price">
+      <div class="card"><span class="tag">Instap</span><h3>Offerte-reactivatie</h3><div class="amt">€ 950</div><small>eenmalig</small>
+        <ul><li>Uw oude, niet-getekende offertes (12–24 maanden) opnieuw persoonlijk benaderd</li><li>Antwoorden netjes voor u op een rij</li><li>Resultaat binnen 2–3 weken</li></ul>
+        <a class="btn" href="#gesprek">Meer info</a></div>
+      <div class="card hl"><span class="tag">Meest gekozen</span><h3>Core</h3><div class="amt">€ 997<small style="font-size:16px">/maand</small></div><small>+ € 1.500 installatie</small>
+        <ul><li>Antwoord op elke aanvraag binnen 60 seconden</li><li>Automatische offerte-opvolging</li><li>Reviewverzoeken na oplevering</li><li>Maandrapport + kwartaalgesprek</li><li>Support via WhatsApp</li></ul>
+        <a class="btn" href="#gesprek">Plan een demo</a></div>
+      <div class="card"><span class="tag">Voor groeiers</span><h3>Pro</h3><div class="amt">€ 1.697<small style="font-size:16px">/maand</small></div><small>+ € 2.500 installatie</small>
+        <ul><li>Alles uit Core</li><li>AI-offerte-assistent op basis van uw prijslijst</li><li>Digitale telefoonassistent voor gemiste oproepen</li><li>Beheer van uw Google- en Facebook-advertenties</li></ul>
+        <a class="btn" href="#gesprek">Plan een demo</a></div>
+    </div>
+    <p style="margin-top:22px"><b>Founding-klanten:</b> de eerste 5 bedrijven krijgen de installatie gratis en Core aan € 697/maand gedurende 6 maanden — in ruil voor eerlijke feedback en een case study. <span id="founding-plaatsen">Nog enkele plaatsen vrij.</span></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Veelgestelde vragen</h2>
+    <details><summary>Klinkt dat niet onpersoonlijk voor mijn klanten?</summary><p>Nee: de berichten zijn kort, in uw naam en in uw stijl, en ze melden eerlijk dat het om uw digitale assistent gaat. Zodra de klant interesse toont of u wil spreken, neemt u het persoonlijk over. Het systeem zorgt enkel dat niemand twee dagen moet wachten.</p></details>
+    <details><summary>Ik heb al Teamleader of een ander programma.</summary><p>Prima. Wij koppelen eraan waar mogelijk. Uw programma bewaart offertes; de Offertemotor zorgt dat ze opgevolgd worden.</p></details>
+    <details><summary>Moet ik iets installeren of leren?</summary><p>Nee. Na een kennismaking van 45 minuten installeren wij alles binnen 7 werkdagen. U ontvangt meldingen op uw gsm en één rapport per maand.</p></details>
+    <details><summary>Wat met privacy (GDPR)?</summary><p>U blijft eigenaar van uw gegevens. Wij werken met een verwerkersovereenkomst, bij voorkeur met Europese hosting, en gegevens worden niet gebruikt om AI-modellen te trainen.</p></details>
+    <details><summary>Wat als het niets oplevert?</summary><p>We starten met een nulmeting: hoeveel aanvragen, hoe snel u nu antwoordt en hoeveel offertes er getekend worden. Elke maand ziet u zwart op wit wat er veranderd is.</p></details>
+  </div>
+</section>
+
+<section id="gesprek">
+  <div class="wrap">
+    <div class="final">
+      <h2>Zie het werken op uw eigen gsm</h2>
+      <p style="color:#d9e4dd;max-width:620px;margin:0 auto 24px">In een demo van 15 minuten vult u zelf een aanvraag in op een voorbeeldsite — en ziet u binnen de minuut wat uw klanten zouden krijgen.</p>
+      <a class="btn" href="[CAL.COM-LINK]">Kies een moment</a>
+      <p style="color:#b9cbbf;margin-top:16px;font-size:15px">Of bel Cis: [gsm-nummer] · [e-mail]</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Offertemotor is een dienst van CVG Media · [adres] · KBO/btw [BE 0xxx.xxx.xxx] · <a href="[privacyverklaring]">Privacyverklaring</a> · <a href="[algemene-voorwaarden]">Algemene voorwaarden</a></div>
+</footer>
+
+<script>
+const eur = n => "€ " + Math.round(n).toLocaleString("nl-BE");
+const ids = ["aanvr","mis","conv","waarde","marge"];
+function calc(){
+  const v = Object.fromEntries(ids.map(i => [i, +document.getElementById(i).value]));
+  document.getElementById("o_aanvr").textContent = v.aanvr;
+  document.getElementById("o_mis").textContent = v.mis + "%";
+  document.getElementById("o_conv").textContent = v.conv + "%";
+  document.getElementById("o_waarde").textContent = eur(v.waarde);
+  document.getElementById("o_marge").textContent = v.marge + "%";
+  const extraPerMaand = v.aanvr * v.mis/100 * v.conv/100;
+  const omzet = extraPerMaand * v.waarde * 12;
+  const marge = omzet * v.marge/100;
+  document.getElementById("r_omzet").textContent = eur(omzet);
+  document.getElementById("r_marge").textContent = eur(marge);
+  document.getElementById("r_uitleg").textContent =
+    `Dat zijn ongeveer ${extraPerMaand.toLocaleString("nl-BE",{maximumFractionDigits:1})} opdrachten per maand die nu verloren gaan. ` +
+    (marge > 12*997 ? `Het Core-pakket kost € 11.964 per jaar — ${(marge/(12*997)).toLocaleString("nl-BE",{maximumFractionDigits:1})}× minder dan wat u nu laat liggen.` :
+                      `Bij deze cijfers loont een kleiner pakket of eerst een reactivatie van uw oude offertes.`);
+}
+ids.forEach(i => document.getElementById(i).addEventListener("input", calc)); calc();
+</script>
+</body>
+</html>
