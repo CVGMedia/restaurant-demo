@@ -1,0 +1,193 @@
+{
+  "name": "W2 Antwoorden van leads (Offertemotor)",
+  "nodes": [
+    {
+      "id": "d1672742-49c4-4e41-ab16-047ea94d3fbc",
+      "name": "Sms ontvangen (Twilio)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sms-in",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "933244cf-25c6-485c-a0cc-d7a719941a14"
+    },
+    {
+      "id": "531509a6-e79c-49be-8f36-52503877c5e0",
+      "name": "Leeg TwiML-antwoord",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        380
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b30b3a4c-0ac4-47c1-b6ee-72f2df025c66",
+      "name": "Antwoord verwerken",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// W2 v1 — antwoorden van leads (Twilio inkomende sms). Zonder AI: doorsturen naar aannemer + STOP afhandelen.\nconst CONFIG = { meldingNaar: \"+32470000000\", twilioVan: \"+32400000000\", bedrijf: \"Kempen Klimaattechniek\" };\nconst body = $json.body || {};\nconst van = String(body.From || \"\");\nconst tekst = String(body.Body || \"\").trim();\nconst stop = /^\\s*(stop|stopp|uitschrijven|afmelden)\\b/i.test(tekst) || /geen interesse|niet meer (sturen|contacteren)/i.test(tekst);\nconst data = $getWorkflowStaticData('global');\ndata.optout = data.optout || {};\nif (stop) data.optout[van] = new Date().toISOString();\nreturn { json: {\n  van, tekst, stop, twilio_van: CONFIG.twilioVan, melding_naar: CONFIG.meldingNaar,\n  melding: `Antwoord van ${van}: \"${tekst.slice(0, 300)}\"` + (stop ? \" — STOP gevraagd: geen automatische berichten meer.\" : \"\"),\n  bevestiging: stop ? `Begrepen, u ontvangt geen automatische berichten meer van ${CONFIG.bedrijf}. Met vriendelijke groeten.` : \"\"\n}};\n"
+      }
+    },
+    {
+      "id": "bb9731ad-8833-48d6-8b00-ffbda92804af",
+      "name": "Melding naar aannemer",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        480,
+        120
+      ],
+      "parameters": {
+        "from": "={{ $json.twilio_van }}",
+        "to": "={{ $json.melding_naar }}",
+        "message": "={{ $json.melding }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "c17160bb-dba0-4165-98eb-bf8aed94d486",
+      "name": "STOP gevraagd?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fed019e4-8e1b-41be-afa0-4b6b0c1f7df4",
+              "leftValue": "={{ $json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "87824dd2-c60c-44b6-b896-01525b496a53",
+      "name": "Bevestig afmelding",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        720,
+        280
+      ],
+      "parameters": {
+        "from": "={{ $json.twilio_van }}",
+        "to": "={{ $json.van }}",
+        "message": "={{ $json.bevestiging }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Sms ontvangen (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Leeg TwiML-antwoord",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Antwoord verwerken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antwoord verwerken": {
+      "main": [
+        [
+          {
+            "node": "Melding naar aannemer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "STOP gevraagd?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STOP gevraagd?": {
+      "main": [
+        [
+          {
+            "node": "Bevestig afmelding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

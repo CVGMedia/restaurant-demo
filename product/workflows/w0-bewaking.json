@@ -1,0 +1,58 @@
+{
+  "name": "W0 Bewaking — foutmelding (Offertemotor)",
+  "nodes": [
+    {
+      "id": "fac82d26-377b-47a6-bba0-0bcdbd2554d4",
+      "name": "Fout in een workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "198daed4-48ef-46a6-8a8d-e11f3e712f85",
+      "name": "Sms naar Cis",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        260,
+        200
+      ],
+      "parameters": {
+        "from": "+32400000000",
+        "to": "+32470000000",
+        "message": "=⚠️ n8n-fout in \"{{ $json.workflow.name }}\" (node: {{ $json.execution.lastNodeExecuted }}): {{ ($json.execution.error && $json.execution.error.message || '').slice(0,200) }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Fout in een workflow": {
+      "main": [
+        [
+          {
+            "node": "Sms naar Cis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

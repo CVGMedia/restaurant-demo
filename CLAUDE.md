@@ -37,7 +37,7 @@ Legacy in de root: `index.html` en `bistro-de-hoek.html` = restaurant-demowebsit
 |---|---|---|
 | 0 — Fundament & juridisch | ✅ klaar (contracttemplates: bedrijfsgegevens nog invullen) | 2026-12-07 |
 | 1 — Strategie op papier | ✅ BMC, ICP, aanbod, concurrentie, merknamen, financieel model | 2026-12-07 |
-| 2 — MVP bouwen | 🟡 architectuur + prompts + demosite (simulatie) klaar · n8n-workflows wachten op VPS ✋ | 2026-12-07 |
+| 2 — MVP bouwen | 🟡 architectuur + prompts + demosite klaar · W0/W1/W2 n8n-JSON importklaar (v1 zonder AI) · wacht op VPS + Twilio van Cis | 2026-12-07 |
 | 3 — Verkoopmateriaal | 🟡 landingspagina + calculator, e-mailreeks, belscript, bezwaren, LinkedIn, mystery-shop-sjabloon klaar · 10-slide presentatie & 1-pager-pdf nog te doen | 2026-12-07 |
 | 4 — Klanten werven | — | |
 | 5 — Leveren & behouden | — | |
@@ -51,6 +51,9 @@ Legacy in de root: `index.html` en `bistro-de-hoek.html` = restaurant-demowebsit
 | 2026-12-07 | Basisscenario groei = 2 → 3 nieuwe klanten/maand (niet 4) | Realistisch naast een job; geeft €34k MRR maand 12, €50k omzet maand 15 (`finance/model.xlsx`) |
 | 2026-12-07 | n8n self-hosted ok onder Sustainable Use License, **zolang klanten n8n nooit zelf openen** | n8n-licentie-FAQ; bij twijfel license@n8n.io |
 | 2026-12-07 | Retargeting-ads en betaalde scraping geschrapt bij start | Geen verkeer/volume; budget start ±€120/m |
+| 2026-12-07 | Cis keurt goed: VPS+n8n, Twilio, demosite/landingspagina online, domeinen+mailboxen | Chat 7/12 — Cis betaalt zelf, zie `ops/setup-gids.md` |
+| 2026-12-07 | W1/W2 v1 zonder AI (vaste teksten); AI-API pas na akkoord over extra kost | Betrouwbaarheid eerst; Claude Pro dekt geen API |
+| 2026-12-07 | Demosite gepubliceerd als privé-artifact op claude.ai; landingspagina wacht op Cal.com-link + bedrijfsgegevens | Wettelijke vermeldingen (KBO, adres) verplicht op een publieke site |
 | 2026-12-07 | Prospectie op **NACE-BEL 2025**-codes, niet de oude 2008-codes uit de masterprompt | KBO gebruikt sinds 2025 de nieuwe NACE-revisie — codes in fase 4 opnieuw mappen |
 
 ## 6. Stack (samenvatting — details in `docs/stack.md`)
@@ -62,7 +65,10 @@ Nog **niets geïnstalleerd of aangemaakt**. Voorgestelde kern: Claude Pro · n8n
 | Claude | Cis | actief |
 | Hostinger | Cis (webhosting) | actief — VPS nog niet |
 | Canva, Buffer, Windsor.ai | Cis | actief (gekoppeld in Claude) |
-| _rest_ | — | nog aan te maken na akkoord |
+| Demosite (claude.ai-artifact) | https://claude.ai/artifact/7yMWkMVjrNBo1WSjE8RxaN | 🟢 privé — Cis deelt zelf |
+| Hostinger VPS + n8n | Cis | ✅ goedgekeurd, door Cis aan te maken |
+| Twilio | Cis | ✅ goedgekeurd, door Cis aan te maken (BE-nummer + regulatory bundle) |
+| Domeinen, Google Workspace (3 mailboxen), Instantly | Cis | ✅ goedgekeurd — eerst merknaam kiezen |
 
 ## 8. Klantenstatus
 | Klant | Niche | Pakket | Status | MRR |
@@ -70,7 +76,7 @@ Nog **niets geïnstalleerd of aangemaakt**. Voorgestelde kern: Claude Pro · n8n
 | — | — | — | — | €0 |
 
 ## 9. Belangrijkste bestanden
-- Startpunt voor Cis: `ops/actieplan-30-dagen.md`
+- Startpunt voor Cis: `ops/actieplan-30-dagen.md` · accounts aanmaken: `ops/setup-gids.md`
 - Strategie: `docs/` · Model: `finance/model.xlsx` (bouwen: `python3 finance/build_model.py`)
 - Product: `product/README.md`, `product/prompts/`, demo `marketing/demo/kempen-klimaattechniek.html`
 - Verkoop: `marketing/site/index.html`, `sales/`
